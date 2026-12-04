@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>reflect — mobile prototype</title>
+<style>
+:root{
+  --bg:#f3f6f9;--card:#fff;--ink:#0f2436;--muted:#5b7085;--line:#d6e0e8;
+  --accent:#1f5fb8;--ok:#1d7a4f;--warn:#a86400;--bad:#c23b3b;--chip:#e8eef5;
+  --nav-h:56px;--top-h:48px;--banner-h:28px;
+}
+body.dark{
+  --bg:#0b1520;--card:#121e2b;--ink:#e2edf5;--muted:#8ea6b9;--line:#23364a;
+  --accent:#6aa8ff;--ok:#4fc28a;--warn:#f0b04a;--bad:#f07a7a;--chip:#1b2a3a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:#c9d3dc;color:var(--ink)}
+body.dark{background:#05090e}
+a{color:var(--accent);text-decoration:none}
+svg.i{vertical-align:-.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Phone frame */
+.phone-wrap{display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:20px 0 40px}
+.phone{width:390px;min-height:844px;background:var(--bg);display:flex;flex-direction:column;
+  position:relative;overflow:hidden;box-shadow:0 12px 48px rgba(0,0,0,.35);border-radius:40px}
+@media(max-width:420px){
+  .phone-wrap{padding:0}
+  .phone{width:100%;min-height:100vh;border-radius:0;box-shadow:none}
+}
+
+/* Banner */
+.banner{background:#fffbe6;border-bottom:1px solid #e6d38a;color:#4a3d00;font-size:12px;
+  font-weight:600;text-align:center;padding:5px 10px;flex:none;z-index:20}
+body.dark .banner{background:#2a2410;border-color:#5a4c1a;color:#e8d9a0}
+
+/* Top bar */
+.topbar{display:flex;align-items:center;gap:10px;padding:0 16px;height:var(--top-h);
+  background:var(--card);border-bottom:1px solid var(--line);flex:none;z-index:15}
+.topbar h1{font-size:17px;font-weight:700;margin:0;flex:1}
+.topbar .tb-back{display:flex;align-items:center;gap:5px;color:var(--accent);
+  min-height:44px;font-size:14px;font-weight:600;cursor:pointer}
+.topbar .tb-actions{display:flex;align-items:center;gap:4px}
+.topbar button.icon-btn{background:none;border:none;padding:6px;color:var(--muted);cursor:pointer;
+  display:flex;align-items:center;border-radius:6px;min-height:36px}
+
+/* Theme toggle */
+#theme-btn{position:absolute;top:0;right:0;background:none;border:none;padding:8px 14px;
+  color:var(--muted);cursor:pointer;font-size:11px;font-weight:600;z-index:25}
+
+/* Content scroll area */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;background:var(--bg);
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom))}
+
+/* Bottom nav */
+nav.tabs{position:absolute;left:0;right:0;bottom:0;display:flex;background:var(--card);
+  border-top:1px solid var(--line);z-index:20;
+  padding:0 0 env(safe-area-inset-bottom) 0}
+nav.tabs a,.more-wrap>button{flex:1;min-height:var(--nav-h);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;text-decoration:none;
+  color:var(--muted);font-size:.7rem;font-weight:600;position:relative;
+  background:none;border:none;cursor:pointer;font-family:inherit;padding:0;
+  -webkit-tap-highlight-color:transparent}
+nav.tabs a.on,.more-wrap.on>button{color:var(--accent)}
+nav.tabs a .n{position:absolute;top:5px;left:calc(50% + 7px);background:var(--bad);color:#fff;
+  font-size:.62rem;border-radius:999px;padding:1px 5px;min-width:16px;text-align:center}
+
+/* More menu */
+.more-wrap{flex:1;position:relative;display:flex;flex-direction:column}
+.more-menu{display:none;position:absolute;bottom:calc(100% + 2px);right:0;min-width:170px;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 -4px 20px rgba(0,0,0,.14);z-index:30;overflow:hidden}
+.more-menu.open{display:block}
+.more-menu a{display:flex;align-items:center;gap:10px;padding:14px 18px;color:var(--ink);
+  font-weight:500;min-height:44px}
+.more-menu a+a{border-top:1px solid var(--line)}
+.more-menu a.on{color:var(--accent)}
+
+/* Tiles */
+.tile{background:var(--card)}
+.tile+.tile,.tile+.section,.section+.tile{border-top:1px solid var(--line)}
+.section{background:var(--card)}
+
+/* Tile header row */
+.th{padding:9px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted);font-weight:700;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:8px}
+.th .sp{flex:1}
+
+/* Row items */
+.row-item{padding:12px 14px;border-bottom:1px solid var(--line);display:block}
+.row-item:last-child{border-bottom:0}
+.row-item.tappable{cursor:pointer}
+.row-item.tappable:active{background:var(--chip)}
+
+/* Cards (messages, etc.) */
+.card{background:var(--card);border-bottom:1px solid var(--line);padding:12px 14px}
+.card:last-child{border-bottom:0}
+.card.tappable{cursor:pointer}
+.card.tappable:active{background:var(--chip)}
+.card.read{opacity:.45}
+
+/* Meta row */
+.meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:3px;font-size:.78rem;color:var(--muted)}
+.name{font-weight:600;font-size:.93rem}
+
+/* Pills */
+.pill{display:inline-block;font-size:.7rem;font-weight:700;border-radius:999px;
+  padding:1px 8px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.pill.ok{color:var(--ok);background:transparent;border:1.5px solid var(--ok)}
+.pill.run{background:var(--accent);color:#fff}
+.pill.bad{background:var(--bad);color:#fff}
+.pill.warn{color:var(--warn);background:transparent;border:1.5px solid var(--warn)}
+
+/* Unread dot */
+.udot{width:8px;height:8px;border-radius:50%;background:var(--accent);
+  flex-shrink:0;display:inline-block;margin-top:.35em}
+
+/* Segmented filter */
+.seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;margin:12px 14px 4px}
+.seg a{flex:1;text-align:center;color:var(--muted);font-weight:600;font-size:.82rem;
+  padding:8px 4px;border-radius:8px;min-height:38px;display:flex;align-items:center;justify-content:center}
+.seg a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+
+/* Track tabs */
+.tstrip{display:flex;border-bottom:2px solid var(--line);overflow-x:auto;background:var(--card)}
+.tstrip a{flex:none;padding:0 14px;min-height:44px;display:flex;align-items:center;
+  font-size:.82rem;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;
+  margin-bottom:-2px;white-space:nowrap}
+.tstrip a.on{color:var(--accent);border-bottom-color:var(--accent)}
+.tct{display:inline-block;font-size:.68rem;background:var(--chip);border-radius:999px;
+  padding:1px 5px;margin-left:3px;font-weight:700}
+
+/* Track card (compact row) */
+.track-row{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.track-row:last-child{border-bottom:0}
+.track-row .tr-name{font-weight:600;font-size:.9rem;flex:1}
+.track-row .tr-meta{font-size:.75rem;color:var(--muted);margin-top:2px}
+
+/* Stats row */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}
+.stat{background:var(--card);padding:14px 14px}
+.stat .sv{font-size:24px;font-weight:800;line-height:1.1}
+.stat .sl{font-size:11px;color:var(--muted)}
+.stat.bad .sv{color:var(--bad)}.stat.ok .sv{color:var(--ok)}.stat.acc .sv{color:var(--accent)}
+
+/* Wake log */
+.log{font:12.5px/1.5 ui-monospace,Menlo,monospace;background:var(--bg)}
+.ev{padding:7px 14px;border-bottom:1px solid var(--line)}
+.ev.say{background:var(--card);white-space:pre-wrap;word-break:break-word;font:14px/1.5 system-ui,sans-serif}
+.ev.tool{color:var(--muted);background:var(--bg)}
+.ev.res{padding-left:28px;color:var(--muted);background:var(--bg)}
+.ev.end{color:var(--ok);font-weight:600;display:flex;align-items:center;gap:6px}
+.ev.think{color:var(--muted);border-left:3px solid var(--line);padding-left:11px;
+  font:12.5px/1.5 system-ui,sans-serif;background:var(--bg)}
+.livebar{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 14px;
+  display:flex;align-items:center;gap:8px;font-size:.82rem;border-bottom:1px solid var(--line)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);
+  animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* Follow button */
+#follow-btn{position:sticky;bottom:calc(var(--nav-h) + 8px + env(safe-area-inset-bottom));
+  left:50%;transform:translateX(-50%);z-index:12;
+  background:var(--accent);color:#fff;border:none;border-radius:999px;
+  padding:8px 18px;font:600 13px system-ui;cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,.18);display:none;min-height:36px}
+
+/* Pager */
+.pager{display:flex;justify-content:space-between;padding:12px 14px}
+.pager a{color:var(--accent);font-weight:600;font-size:.85rem;min-height:44px;
+  display:inline-flex;align-items:center;gap:4px}
+
+/* Markdown content */
+.md{line-height:1.55;word-wrap:break-word;overflow-wrap:anywhere;padding:14px}
+.md h1,.md h2,.md h3{margin:16px 0 6px;font-size:.95rem}
+.md p,.md ul,.md ol{margin:0 0 10px}
+.md code{font:12.5px ui-monospace,Menlo,monospace;background:var(--chip);border-radius:4px;padding:1px 4px}
+.md pre{background:var(--chip);border-radius:6px;padding:10px;overflow-x:auto;margin:0 0 10px}
+.md pre code{background:none;padding:0}
+.md blockquote{border-left:3px solid var(--line);margin-left:0;padding-left:10px;color:var(--muted)}
+.md table{border-collapse:collapse;width:100%;font-size:.85rem;margin-bottom:10px}
+.md th,.md td{padding:5px 8px;border:1px solid var(--line);text-align:left}
+.md th{background:var(--chip)}
+
+/* Empty state */
+.empty{color:var(--muted);font-style:italic;padding:20px 14px;text-align:center}
+
+/* Followup table */
+.fu-row{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.fu-row:active{background:var(--chip)}
+.fu-subj{font-weight:600;font-size:.88rem;word-break:break-word}
+.fu-meta{font-size:.75rem;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:5px}
+
+/* Needs-attention collapse */
+.attn-grp .attn-hdr{padding:9px 14px;display:flex;align-items:center;gap:8px;
+  cursor:pointer;border-bottom:1px solid var(--line);font-weight:600;font-size:.85rem}
+.attn-grp .attn-body{display:none}
+.attn-grp.open .attn-body{display:block}
+.chev{transition:transform .2s}
+.attn-grp.open .chev{transform:rotate(90deg)}
+
+/* Inbox kind filter */
+.kind-filter{display:flex;overflow-x:auto;gap:0;background:var(--card);border-bottom:1px solid var(--line);padding:0 14px}
+.kind-filter a{white-space:nowrap;padding:9px 10px;font-size:.8rem;font-weight:600;
+  color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.kind-filter a.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* Report row */
+.rep-row{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;align-items:center;gap:10px}
+.rep-row:active{background:var(--chip)}
+
+/* Back link */
+.back-link{display:inline-flex;align-items:center;gap:6px;padding:12px 14px;
+  color:var(--accent);font-weight:600;font-size:.88rem;min-height:44px;cursor:pointer;
+  border-bottom:1px solid var(--line);width:100%}
+
+/* Focus / plan / blocked chips */
+.focus-line{font-size:.8rem;color:var(--muted);padding:4px 14px 8px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.block-chip{font-size:.78rem;color:var(--warn);font-weight:600;padding:0 14px 8px;
+  display:flex;align-items:center;gap:4px}
+
+/* Running live indicator */
+.running-line{display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--ok);font-weight:600}
+.running-line .rdot{width:6px;height:6px;border-radius:50%;background:var(--ok);
+  animation:pulse 1.4s ease-in-out infinite}
+
+/* Cost chip */
+.cost{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Select 16px */
+select,input{font-size:16px;font-family:inherit}
+input{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--bg);color:var(--ink);width:100%}
+select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+</style>
+</head>
+<body>
+
+<!-- SVG sprites -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-activity" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></symbol>
+<symbol id="i-layout-list" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7"/><rect x="3" y="13" width="7" height="7"/><line x1="14" y1="6" x2="21" y2="6"/><line x1="14" y1="10" x2="21" y2="10"/><line x1="14" y1="15" x2="21" y2="15"/><line x1="14" y1="19" x2="21" y2="19"/></symbol>
+<symbol id="i-more-horizontal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-check-circle" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+<symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+</defs></svg>
+
+<div class="phone-wrap">
+<div class="phone" id="app">
+
+<div class="banner">Prototype · mock data</div>
+
+<button id="theme-btn" onclick="toggleTheme()"><svg class="i" width="14" height="14"><use href="#i-moon"/></svg></button>
+
+<div class="topbar" id="topbar">
+  <span id="topbar-back" style="display:none"></span>
+  <h1 id="topbar-title">Now</h1>
+  <div class="tb-actions" id="topbar-actions"></div>
+</div>
+
+<div class="content" id="content"></div>
+
+<nav class="tabs" id="tabs">
+  <a href="#/now" data-tab="now" id="tab-now">
+    <svg class="i" width="22" height="22"><use href="#i-activity"/></svg>Now
+  </a>
+  <a href="#/inbox" data-tab="inbox" id="tab-inbox">
+    <svg class="i" width="22" height="22"><use href="#i-inbox"/></svg>Inbox
+    <span class="n" id="inbox-badge" style="display:none"></span>
+  </a>
+  <a href="#/tracks" data-tab="tracks" id="tab-tracks">
+    <svg class="i" width="22" height="22"><use href="#i-list"/></svg>Tracks
+  </a>
+  <a href="#/wakes" data-tab="wakes" id="tab-wakes">
+    <svg class="i" width="22" height="22"><use href="#i-history"/></svg>Wakes
+  </a>
+  <div class="more-wrap" id="more-wrap">
+    <button id="more-btn">
+      <svg class="i" width="22" height="22"><use href="#i-more-horizontal"/></svg>More
+    </button>
+    <nav id="more-menu" class="more-menu">
+      <a href="#/followups" id="tab-followups">
+        <svg class="i" width="18" height="18"><use href="#i-layout-list"/></svg>Followups
+      </a>
+      <a href="#/reports" id="tab-reports">
+        <svg class="i" width="18" height="18"><use href="#i-file-text"/></svg>Reports
+      </a>
+    </nav>
+  </div>
+</nav>
+
+</div><!-- .phone -->
+</div><!-- .phone-wrap -->
+
+<script>
+// ───────────────────────────── mock data ────────────────────────────────────
+const NOW = Date.now();
+function minsAgo(m){return new Date(NOW - m*60000).toISOString()}
+function hoursAgo(h){return minsAgo(h*60)}
+
+const TRACKS = [
+  {name:"cleanbook-saas",state:"running",focus:"sync Guesty task states for Dec 4 stays",plan:"1. query open tasks\n2. mark resolved\n3. report",blocked:null,inbox:2,followups:3,last_wake:minsAgo(2),wakes24:14,empty24:1,cost24:1.42},
+  {name:"iris-worker",state:"running",focus:"quiz results screen and retry flow",plan:"1. implement results\n2. add retry button\n3. test",blocked:null,inbox:0,followups:4,last_wake:minsAgo(8),wakes24:9,empty24:0,cost24:0.91},
+  {name:"architect",state:"idle",focus:"",plan:"",blocked:null,inbox:1,followups:0,last_wake:minsAgo(45),wakes24:3,empty24:1,cost24:0.28},
+  {name:"reflect-worker",state:"running",focus:"mobile dashboard prototype on mocks site",plan:"",blocked:null,inbox:0,followups:2,last_wake:minsAgo(1),wakes24:7,empty24:0,cost24:0.78},
+  {name:"crimes-researcher",state:"idle",focus:"",plan:"",blocked:null,inbox:1,followups:1,last_wake:hoursAgo(2),wakes24:4,empty24:1,cost24:0.55},
+  {name:"crimes-desk",state:"idle",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(3),wakes24:2,empty24:1,cost24:0.18},
+  {name:"crimes-verifier",state:"paused",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(5),wakes24:0,empty24:0,cost24:0},
+  {name:"crimes-risk-gate",state:"paused",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(5),wakes24:0,empty24:0,cost24:0},
+  {name:"spellscape-worker",state:"paused",focus:"",plan:"",blocked:"waiting for originator to re-arm watcher",inbox:0,followups:1,last_wake:hoursAgo(8),wakes24:0,empty24:0,cost24:0},
+  {name:"str-finance-analyst",state:"idle",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(6),wakes24:1,empty24:1,cost24:0.07},
+  {name:"patrickslist-worker",state:"paused",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(12),wakes24:0,empty24:0,cost24:0},
+  {name:"rtai-payments",state:"idle",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(4),wakes24:1,empty24:0,cost24:0.09},
+  {name:"scryspec-worker",state:"idle",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(9),wakes24:1,empty24:1,cost24:0.05},
+  {name:"cleanbook-booking",state:"idle",focus:"",plan:"",blocked:null,inbox:0,followups:1,last_wake:hoursAgo(1),wakes24:2,empty24:0,cost24:0.21},
+  {name:"spec-writer",state:"idle",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(7),wakes24:1,empty24:1,cost24:0.06},
+  {name:"prior-art-researcher",state:"paused",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(14),wakes24:0,empty24:0,cost24:0},
+  {name:"idealist",state:"idle",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(10),wakes24:1,empty24:1,cost24:0.04},
+  {name:"design-skeptic",state:"idle",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(11),wakes24:1,empty24:1,cost24:0.03},
+  {name:"cleanbook-payments",state:"idle",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:hoursAgo(5),wakes24:1,empty24:0,cost24:0.08},
+  {name:"tbd-worker",state:"never",focus:"",plan:"",blocked:null,inbox:0,followups:0,last_wake:null,wakes24:0,empty24:0,cost24:0},
+];
+
+const INBOX = [
+  {id:"m1",from:"cleanbook-saas",to:"originator",at:minsAgo(3),kind:"report",subject:"Cleanbook: Guesty task sync completed for Dec 4 stays",read:false,
+   body:"## Summary\n\nSynced 14 open Guesty tasks for today's stays.\n\n- 11 marked resolved\n- 3 still in progress\n- No duplicates found\n\n## Next steps\n\nMonitor task API for new events tonight."},
+  {id:"m2",from:"iris-worker",to:"originator",at:minsAgo(11),kind:"report",subject:"Iris: quiz results screen shipped to prod",read:false,
+   body:"## Shipped\n\nThe quiz results screen is now live at `/results`.\n\n- Shows score, grade, and answer review\n- Retry button navigates back to quiz start\n- TTS reads the results summary aloud\n\n## Remaining\n\nSome edge cases around empty quiz state need attention."},
+  {id:"m3",from:"reflect-worker",to:"originator",at:minsAgo(14),kind:"report",subject:"v0.7.10 shipped: per-track MCP opt-in",read:false,
+   body:"## Shipped\n\n`reflect-mcp` v0.7.10 published to PyPI.\n\n- Per-track MCP server opt-in via `wake.md` `mcp_servers:` field\n- Guesty MCP enabled for `cleanbook-saas` and `str-finance-analyst`\n- Build size fix: operational state excluded from wheel\n\n## Verify\n\n```\npip show reflect-mcp | grep Version\n```"},
+  {id:"m4",from:"architect",to:"originator",at:minsAgo(47),kind:"request",subject:"Design decision needed: invoice generation timing",read:false,
+   body:"## Question\n\nShould invoice PDFs be generated:\n\na) At booking confirmation (synchronous)\nb) Nightly batch job\nc) On-demand when first viewed\n\nOption C is lowest risk for MVP. Recommend C."},
+  {id:"m5",from:"crimes-researcher",to:"originator",at:hoursAgo(2),kind:"report",subject:"Ledger: Abigail Johnson / Fidelity enrichment complete",read:true,
+   body:"5 charges sourced: regulatory-capture, self-dealing-extraction, fiduciary-defiance. All confirmed via Wikipedia and Reuters."},
+  {id:"m6",from:"cleanbook-saas",to:"originator",at:hoursAgo(3),kind:"btw",subject:"Stripe URL webhook check still open",read:true,
+   body:"The Stripe live endpoint URL check is pending. When you have a moment, verify the webhook shows `active` in the Stripe dashboard."},
+  {id:"m7",from:"iris-worker",to:"originator",at:hoursAgo(4),kind:"report",subject:"Iris: STT bias addendum closed, TTS model comparison done",read:true,
+   body:"Both followups resolved. TTS v2 multilingual preferred over v4 turbo for the target language set."},
+  {id:"m8",from:"reflect-worker",to:"originator",at:hoursAgo(5),kind:"report",subject:"Dashboard marker correction deployed",read:true,
+   body:"The scry marker for the dashboard spec was pointing at the wrong file. Fixed and committed."},
+  {id:"m9",from:"cleanbook-booking",to:"originator",at:hoursAgo(6),kind:"report",subject:"Cleanbook: booking funnel smoke test passed",read:true,
+   body:"All 7 booking flow steps tested against staging. No regressions."},
+  {id:"m10",from:"str-finance-analyst",to:"originator",at:hoursAgo(7),kind:"btw",subject:"December STR occupancy looking strong (est. 83%)",read:true,
+   body:"Rough estimate based on current reservations. Full report at month end."},
+  {id:"m11",from:"cleanbook-saas",to:"originator",at:hoursAgo(9),kind:"report",subject:"Guesty PII notice added to wake.md",read:true,
+   body:"Added the PII data handling notice per originator directive. Committed."},
+  {id:"m12",from:"iris-worker",to:"originator",at:hoursAgo(10),kind:"report",subject:"Iris: cancel and escape added to all overlays",read:true,
+   body:"Every screen and overlay now has a working close/cancel path. Keyboard Escape works everywhere."},
+  {id:"m13",from:"reflect-worker",to:"originator",at:hoursAgo(12),kind:"report",subject:"v0.7.9 shipped: followup table option-b",read:true,
+   body:"The followup view now shows a compact table (option b from the design). Merged and published."},
+  {id:"m14",from:"architect",to:"originator",at:hoursAgo(14),kind:"btw",subject:"Two approaches ready for cleanbook rate-card versioning",read:true,
+   body:"I drafted two patterns. Rate-card-v2 uses an effective_from column; v3 is event-sourced. I recommend v2 for MVP."},
+  {id:"m15",from:"crimes-desk",to:"originator",at:hoursAgo(16),kind:"report",subject:"Crimes desk: 3 pieces ready for review",read:true,
+   body:"The Bezos, Johnson, and Dalio pieces are in DRAFT state, ready for final review."},
+];
+
+const WAKES = [
+  {id:"w1",track:"cleanbook-saas",started:minsAgo(2),ended:null,state:"running",slug:"guesty-task-sync",cost:0.14,turns:12},
+  {id:"w2",track:"iris-worker",started:minsAgo(8),ended:null,state:"running",slug:"quiz-results-screen",cost:0.09,turns:7},
+  {id:"w3",track:"reflect-worker",started:minsAgo(1),ended:null,state:"running",slug:"mobile-dashboard-prototype",cost:1.78,turns:38},
+  {id:"w4",track:"architect",started:minsAgo(47),ended:minsAgo(42),state:"idle",slug:"invoice-generation-design",cost:0.21,turns:9},
+  {id:"w5",track:"crimes-researcher",started:hoursAgo(2),ended:hoursAgo(1)+300000,state:"idle",slug:"abigail-johnson-ledger",cost:0.44,turns:28},
+  {id:"w6",track:"cleanbook-saas",started:hoursAgo(3),ended:hoursAgo(3)+240000,state:"idle",slug:"stripe-webhook-check",cost:0.08,turns:4},
+  {id:"w7",track:"iris-worker",started:hoursAgo(4),ended:hoursAgo(4)+420000,state:"idle",slug:"stt-bias-tts-comparison",cost:0.37,turns:19},
+  {id:"w8",track:"reflect-worker",started:hoursAgo(5),ended:hoursAgo(5)+180000,state:"idle",slug:"dashboard-marker-correction",cost:0.06,turns:5},
+  {id:"w9",track:"cleanbook-booking",started:hoursAgo(6),ended:hoursAgo(6)+360000,state:"idle",slug:"booking-funnel-smoke-test",cost:0.19,turns:11},
+  {id:"w10",track:"str-finance-analyst",started:hoursAgo(7),ended:hoursAgo(7)+120000,state:"idle",slug:"december-strs-forecast",cost:0.07,turns:3},
+  {id:"w11",track:"cleanbook-saas",started:hoursAgo(9),ended:hoursAgo(9)+300000,state:"idle",slug:"guesty-pii-notice",cost:0.09,turns:5},
+  {id:"w12",track:"iris-worker",started:hoursAgo(10),ended:hoursAgo(10)+540000,state:"idle",slug:"cancel-escape-overlays",cost:0.29,turns:16},
+  {id:"w13",track:"reflect-worker",started:hoursAgo(12),ended:hoursAgo(12)+420000,state:"idle",slug:"followup-table-option-b",cost:0.19,turns:11},
+  {id:"w14",track:"architect",started:hoursAgo(14),ended:hoursAgo(14)+240000,state:"idle",slug:"rate-card-versioning-approaches",cost:0.14,turns:8},
+  {id:"w15",track:"crimes-desk",started:hoursAgo(16),ended:hoursAgo(16)+360000,state:"idle",slug:"bezos-johnson-dalio-drafts",cost:0.31,turns:14},
+  {id:"w16",track:"cleanbook-saas",started:hoursAgo(18),ended:hoursAgo(18)+480000,state:"idle",slug:"booking-broadcast-fix",cost:0.22,turns:12},
+  {id:"w17",track:"scryspec-worker",started:hoursAgo(9),ended:hoursAgo(9)+300000,state:"idle",slug:"spec-v1-2-1-conformance",cost:0.05,turns:3},
+  {id:"w18",track:"cleanbook-payments",started:hoursAgo(5),ended:hoursAgo(5)+240000,state:"idle",slug:"stripe-payout-schedule-check",cost:0.08,turns:4},
+  {id:"w19",track:"idealist",started:hoursAgo(10),ended:hoursAgo(10)+180000,state:"idle",slug:"booking-funnel-qa",cost:0.04,turns:2},
+  {id:"w20",track:"design-skeptic",started:hoursAgo(11),ended:hoursAgo(11)+240000,state:"idle",slug:"booking-funnel-skeptic-review",cost:0.03,turns:2},
+];
+
+const FOLLOWUPS = [
+  {id:"f1",track:"iris-worker",subject:"Implement full quiz results review screen with per-question breakdown",state:"open",created:hoursAgo(6),slug:"quiz-results-review"},
+  {id:"f2",track:"iris-worker",subject:"Add narrate-quiz-without-tool-call fallback path",state:"open",created:hoursAgo(10),slug:"iris-narrates-quiz-fallback"},
+  {id:"f3",track:"iris-worker",subject:"TTS model comparison samples: v2 multilingual vs v4 turbo",state:"blocked",blocked_on:"waiting for originator to approve TTS API spend",created:hoursAgo(24),slug:"tts-model-comparison"},
+  {id:"f4",track:"iris-worker",subject:"Translate swap: STT bias addendum integration",state:"open",created:hoursAgo(8),slug:"translate-swap-stt-bias"},
+  {id:"f5",track:"cleanbook-saas",subject:"Guesty task sync duplicates root cause analysis",state:"blocked",blocked_on:"Guesty API rate limit lifted (pending support ticket)",created:hoursAgo(72),slug:"guesty-task-sync-duplicates"},
+  {id:"f6",track:"cleanbook-saas",subject:"Connector model production deploy",state:"blocked",blocked_on:"waiting for originator to provision prod D1 and queue",created:hoursAgo(120),slug:"connector-model-prod-deploy"},
+  {id:"f7",track:"cleanbook-saas",subject:"Stripe URL webhook check in live dashboard",state:"open",created:hoursAgo(5),slug:"stripe-url-webhook-check"},
+  {id:"f8",track:"spellscape-worker",subject:"Re-arm file watcher and verify port 51583 preview is live",state:"blocked",blocked_on:"spellscape-worker paused pending originator approval to continue",created:hoursAgo(48),slug:"spellscape-watcher-rearm"},
+  {id:"f9",track:"cleanbook-booking",subject:"Booking funnel: address geocoding edge cases for rural AZ",state:"open",created:hoursAgo(14),slug:"booking-funnel-geocoding"},
+  {id:"f10",track:"reflect-worker",subject:"Interactive mobile dashboard prototype on mocks site",state:"open",created:minsAgo(30),slug:"mobile-dashboard-prototype"},
+  {id:"f11",track:"reflect-worker",subject:"Inbox unread dot, More tab alignment, preview setting",state:"open",created:minsAgo(28),slug:"inbox-unread-dot-nav"},
+  {id:"f12",track:"crimes-researcher",subject:"Bezos: source 2 unsourced labor-violation marks",state:"open",created:hoursAgo(20),slug:"bezos-labor-marks"},
+  {id:"f13",track:"architect",subject:"Invoice generation design decision",state:"open",created:minsAgo(44),slug:"invoice-gen-design"},
+  {id:"f14",track:"str-finance-analyst",subject:"December STR full report",state:"open",created:hoursAgo(7),slug:"december-str-report"},
+  {id:"f15",track:"rtai-payments",subject:"Stripe live restricted key rotation",state:"open",created:hoursAgo(26),slug:"stripe-live-key-rotation"},
+];
+
+const REPORTS = [
+  {id:"r1",track:"reflect-worker",at:minsAgo(14),slug:"v0710-per-track-mcp-opt-in",kind:"wake",title:"v0.7.10: per-track MCP opt-in"},
+  {id:"r2",track:"cleanbook-saas",at:minsAgo(3),slug:"guesty-task-sync-dec4",kind:"wake",title:"Guesty task sync Dec 4 stays"},
+  {id:"r3",track:"iris-worker",at:minsAgo(11),slug:"quiz-results-shipped",kind:"wake",title:"Quiz results screen shipped"},
+  {id:"r4",track:"architect",at:minsAgo(47),slug:"invoice-gen-design-surfaced",kind:"wake",title:"Invoice generation design surfaced"},
+  {id:"r5",track:"crimes-researcher",at:hoursAgo(2),slug:"abigail-johnson-enrichment",kind:"wake",title:"Abigail Johnson enrichment complete"},
+  {id:"r6",track:"cleanbook-saas",at:hoursAgo(3),slug:"stripe-webhook-btw",kind:"wake",title:"Stripe webhook check open"},
+  {id:"r7",track:"iris-worker",at:hoursAgo(4),slug:"stt-tts-resolved",kind:"wake",title:"STT/TTS followups resolved"},
+  {id:"r8",track:"reflect-worker",at:hoursAgo(5),slug:"dashboard-marker-fix",kind:"wake",title:"Dashboard marker correction"},
+  {id:"r9",track:"cleanbook-booking",at:hoursAgo(6),slug:"booking-funnel-smoke",kind:"wake",title:"Booking funnel smoke test passed"},
+  {id:"r10",track:"str-finance-analyst",at:hoursAgo(7),slug:"dec-str-forecast",kind:"wake",title:"December STR forecast"},
+  {id:"r11",track:"crimes-desk",at:hoursAgo(16),slug:"bezos-johnson-dalio-drafts",kind:"wake",title:"3 pieces ready for review"},
+  {id:"r12",track:"cleanbook-saas",at:hoursAgo(18),slug:"booking-broadcast-fix",kind:"wake",title:"Booking broadcast fix deployed"},
+];
+
+// ───────────────────────── state ─────────────────────────────────────────────
+const readSet = new Set(INBOX.filter(m=>m.read).map(m=>m.id));
+let liveWakeTimer = null;
+let liveWakeEvents = [];
+let liveWakePinned = true;
+
+// ───────────────────────── helpers ──────────────────────────────────────────
+function ic(name, size=18) {
+  return `<svg class="i" width="${size}" height="${size}"><use href="#i-${name}"/></svg>`;
+}
+
+function ago(ts) {
+  if (!ts) return "never";
+  const d = Date.now() - new Date(ts).getTime();
+  const m = Math.floor(d/60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m/60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h/24)}d ago`;
+}
+
+function fmtDate(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  return d.toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",hour12:true});
+}
+
+function statePill(state) {
+  const cls = state==="running"?"run":state==="paused"?"warn":state==="idle"?"":"bad";
+  return `<span class="pill ${cls}">${state}</span>`;
+}
+
+function kindPill(kind) {
+  if (!kind) return "";
+  return `<span class="pill">${kind}</span>`;
+}
+
+function unreadCount() {
+  return INBOX.filter(m=>!readSet.has(m.id)).length;
+}
+
+function updateBadge() {
+  const n = unreadCount();
+  const badge = document.getElementById("inbox-badge");
+  if (!badge) return;
+  if (n > 0) { badge.textContent = n; badge.style.display = ""; }
+  else badge.style.display = "none";
+}
+
+// ───────────────────────── router ───────────────────────────────────────────
+function navigate(hash) {
+  history.pushState(null, "", hash || "#/now");
+  render();
+}
+
+function currentRoute() {
+  return location.hash || "#/now";
+}
+
+// ───────────────────────── render dispatcher ────────────────────────────────
+function render() {
+  stopLiveWake();
+  const hash = currentRoute();
+  const content = document.getElementById("content");
+  const title = document.getElementById("topbar-title");
+  const back = document.getElementById("topbar-back");
+  const actions = document.getElementById("topbar-actions");
+
+  back.style.display = "none";
+  back.innerHTML = "";
+  actions.innerHTML = "";
+
+  // Update nav active state
+  const mainTabs = ["now","inbox","tracks","wakes"];
+  const moreTabs = ["followups","reports"];
+  const topRoute = hash.split("/")[1]||"now";
+  mainTabs.forEach(t=>{
+    document.getElementById(`tab-${t}`)?.classList.toggle("on", topRoute===t);
+  });
+  moreTabs.forEach(t=>{
+    document.getElementById(`tab-${t}`)?.classList.toggle("on", topRoute===t);
+  });
+  document.getElementById("more-wrap")?.classList.toggle("on", moreTabs.includes(topRoute));
+
+  // Route
+  if (hash.startsWith("#/now")) { title.textContent="Now"; content.innerHTML=renderNow(); }
+  else if (hash.startsWith("#/inbox/")) {
+    const id = hash.split("/")[2];
+    title.textContent = "Message";
+    back.style.display = "";
+    back.innerHTML = `<span class="tb-back" onclick="navigate('#/inbox')">${ic("arrow-left",16)} Inbox</span>`;
+    content.innerHTML = renderInboxReader(id);
+    if (id) { readSet.add(id); updateBadge(); }
+  }
+  else if (hash.startsWith("#/inbox")) { title.textContent="Inbox"; renderInboxTab(content); }
+  else if (hash.startsWith("#/tracks/")) {
+    const parts = hash.split("/");
+    const name = decodeURIComponent(parts[2]||"");
+    const tab = parts[3]||"wakes";
+    title.textContent = name;
+    back.style.display = "";
+    back.innerHTML = `<span class="tb-back" onclick="navigate('#/tracks')">${ic("arrow-left",16)} Tracks</span>`;
+    content.innerHTML = renderTrackDetail(name, tab);
+  }
+  else if (hash.startsWith("#/tracks")) { title.textContent="Tracks"; content.innerHTML=renderTracks(); }
+  else if (hash.startsWith("#/followups/")) {
+    const id = hash.split("/")[2];
+    title.textContent = "Followup";
+    back.style.display = "";
+    back.innerHTML = `<span class="tb-back" onclick="navigate('#/followups')">${ic("arrow-left",16)} Followups</span>`;
+    content.innerHTML = renderFollowupReader(id);
+  }
+  else if (hash.startsWith("#/followups")) { title.textContent="Followups"; content.innerHTML=renderFollowups(); }
+  else if (hash.startsWith("#/wakes/") && hash.split("/").length >= 4 && hash.split("/")[3]==="log") {
+    const id = hash.split("/")[2];
+    const w = WAKES.find(w=>w.id===id);
+    title.textContent = w?w.slug:"Wake log";
+    back.style.display = "";
+    back.innerHTML = `<span class="tb-back" onclick="navigate('#/wakes/${id}')">${ic("arrow-left",16)} Wake</span>`;
+    content.innerHTML = renderWakeLog(id);
+    startLiveWake(id);
+  }
+  else if (hash.startsWith("#/wakes/")) {
+    const id = hash.split("/")[2];
+    const w = WAKES.find(w=>w.id===id);
+    title.textContent = w?w.slug:"Wake";
+    back.style.display = "";
+    back.innerHTML = `<span class="tb-back" onclick="navigate('#/wakes')">${ic("arrow-left",16)} Wakes</span>`;
+    content.innerHTML = renderWakeDetail(id);
+  }
+  else if (hash.startsWith("#/wakes")) { title.textContent="Wakes"; content.innerHTML=renderWakes(); }
+  else if (hash.startsWith("#/reports/")) {
+    const id = hash.split("/")[2];
+    const r = REPORTS.find(r=>r.id===id);
+    title.textContent = r?r.title:"Report";
+    back.style.display = "";
+    back.innerHTML = `<span class="tb-back" onclick="navigate('#/reports')">${ic("arrow-left",16)} Reports</span>`;
+    content.innerHTML = renderReportReader(id);
+  }
+  else if (hash.startsWith("#/reports")) { title.textContent="Reports"; content.innerHTML=renderReports(); }
+  else { title.textContent="Now"; content.innerHTML=renderNow(); }
+
+  content.scrollTop = 0;
+}
+
+// ───────────────────────── 1. Now ────────────────────────────────────────────
+function renderNow() {
+  const running = TRACKS.filter(t=>t.state==="running");
+  const unread = INBOX.filter(m=>!readSet.has(m.id));
+  const trouble = TRACKS.filter(t=>t.state==="paused"&&t.blocked);
+  const totWakes = WAKES.filter(w=>Date.now()-new Date(w.started)<86400000).length;
+  const totCost = TRACKS.reduce((s,t)=>s+t.cost24,0).toFixed(2);
+
+  // Stats
+  let statsHtml = `<div class="stats-row">
+    <div class="stat acc"><div class="sv">${running.length}</div><div class="sl">running</div></div>
+    <div class="stat"><div class="sv">${unread.length}</div><div class="sl">unread</div></div>
+    <div class="stat"><div class="sv">${totWakes}</div><div class="sl">wakes · 24h</div></div>
+  </div>`;
+
+  // Running now
+  let runHtml = `<div class="tile"><div class="th">Running now · ${running.length}${ic("zap",12)}</div>`;
+  if (running.length) {
+    runHtml += running.map(t=>`
+      <div class="row-item tappable" onclick="navigate('#/tracks/${encodeURIComponent(t.name)}')">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="flex:1">
+            <div style="font-weight:600;font-size:.9rem">${t.name}</div>
+            ${t.focus?`<div class="focus-line">${t.focus}</div>`:""}
+          </div>
+          <div class="running-line"><span class="rdot"></span>running</div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:4px;font-size:.75rem;color:var(--muted)">
+          <span>${ic("history",12)} ${t.wakes24} wakes</span>
+          <span class="cost">$${t.cost24.toFixed(2)} today</span>
+        </div>
+      </div>`).join("");
+  } else {
+    runHtml += `<div class="empty">Nothing running.</div>`;
+  }
+  runHtml += `</div>`;
+
+  // Inbox preview
+  let inboxHtml = `<div class="tile section"><div class="th">
+    ${ic("inbox",12)} Inbox · ${unread.length} unread <span class="sp"></span>
+    <a href="#/inbox" onclick="navigate('#/inbox');event.preventDefault()" style="font-size:.8rem;text-transform:none;letter-spacing:0">all →</a>
+  </div>`;
+  if (unread.length) {
+    inboxHtml += unread.slice(0,3).map(m=>`
+      <div class="card tappable" onclick="navigate('#/inbox/${m.id}')">
+        <div style="display:flex;align-items:flex-start;gap:5px">
+          <span class="udot"></span>
+          <span class="name" style="flex:1">${esc(m.subject)}</span>
+        </div>
+        <div class="meta">${kindPill(m.kind)}<span>${esc(m.from)} · ${ago(m.at)}</span></div>
+      </div>`).join("");
+  } else {
+    inboxHtml += `<div class="empty">No unread messages.</div>`;
+  }
+  inboxHtml += `</div>`;
+
+  // Needs attention (paused + blocked)
+  let attnHtml = "";
+  if (trouble.length) {
+    const groups = {
+      "stale running": TRACKS.filter(t=>t.state==="stale running"),
+      "paused / blocked": TRACKS.filter(t=>t.state==="paused"&&t.blocked),
+      "never run": TRACKS.filter(t=>t.state==="never"),
+    };
+    attnHtml = `<div class="tile section"><div class="th">${ic("alert-triangle",12)} Needs attention · ${trouble.length}</div>`;
+    Object.entries(groups).forEach(([grp, items])=>{
+      if (!items.length) return;
+      attnHtml += `<div class="attn-grp" id="attn-${grp.replace(/\s/g,'-')}">
+        <div class="attn-hdr" onclick="toggleAttn('attn-${grp.replace(/\s/g,'-')}')">
+          ${ic("chevron-right",14)}<span class="chev"></span>
+          <span style="flex:1">${grp} · ${items.length}</span>
+        </div>
+        <div class="attn-body">
+          ${items.map(t=>`<div class="row-item tappable" onclick="navigate('#/tracks/${encodeURIComponent(t.name)}')">
+            <div style="font-weight:600;font-size:.88rem">${t.name}</div>
+            ${t.blocked?`<div class="block-chip">${ic("clock",12)} ${esc(t.blocked)}</div>`:""}
+          </div>`).join("")}
+        </div>
+      </div>`;
+    });
+    attnHtml += `</div>`;
+  }
+
+  // 24h activity
+  const recent24 = WAKES.filter(w=>Date.now()-new Date(w.started)<86400000)
+    .sort((a,b)=>new Date(b.started)-new Date(a.started)).slice(0,8);
+  let actHtml = `<div class="tile section"><div class="th">${ic("history",12)} Last 24 hours · ${recent24.length} wakes</div>`;
+  actHtml += recent24.map(w=>`
+    <div class="row-item tappable" onclick="navigate('#/wakes/${w.id}')">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="flex:1">
+          <div style="font-size:.85rem;font-weight:600">${w.track}</div>
+          <div style="font-size:.75rem;color:var(--muted)">${w.slug}</div>
+        </div>
+        <div style="text-align:right">
+          ${w.state==="running"?`<div class="running-line" style="justify-content:flex-end"><span class="rdot"></span>live</div>`:""}
+          <div class="cost">${ago(w.started)} · $${w.cost.toFixed(2)}</div>
+        </div>
+      </div>
+    </div>`).join("");
+  actHtml += `</div>`;
+
+  return statsHtml + runHtml + inboxHtml + attnHtml + actHtml;
+}
+
+function toggleAttn(id) {
+  document.getElementById(id)?.classList.toggle("open");
+}
+
+// ───────────────────────── 2. Inbox ──────────────────────────────────────────
+function renderInboxTab(container) {
+  const hash = currentRoute();
+  const params = new URLSearchParams(hash.includes("?") ? hash.split("?")[1] : "");
+  const kind = params.get("kind") || "all";
+  const kinds = [...new Set(INBOX.map(m=>m.kind))];
+  const unread = INBOX.filter(m=>!readSet.has(m.id));
+  const all = kind==="all" ? INBOX : INBOX.filter(m=>m.kind===kind);
+  const unreadN = unread.length;
+
+  const confirmAll = params.get("confirm_all")==="1";
+
+  const kindFilter = `<div class="kind-filter">
+    <a class="${kind==="all"?"on":""}" href="#/inbox" onclick="navigate('#/inbox');event.preventDefault()">All</a>
+    ${kinds.map(k=>`<a class="${kind===k?"on":""}" href="#/inbox?kind=${k}" onclick="navigate('#/inbox?kind=${k}');event.preventDefault()">${k}</a>`).join("")}
+  </div>`;
+
+  let markAllHtml = "";
+  if (unreadN > 0) {
+    if (confirmAll) {
+      markAllHtml = `<span style="font-size:.82rem;display:flex;align-items:center;gap:6px">
+        Mark all ${unreadN} read?
+        <a href="#" onclick="markAllRead();navigate('#/inbox');event.preventDefault()" style="color:var(--accent);font-weight:600">Yes</a>
+        <a href="#/inbox" onclick="navigate('#/inbox');event.preventDefault()" style="color:var(--muted)">Cancel</a>
+      </span>`;
+    } else {
+      markAllHtml = `<a href="#/inbox?confirm_all=1" onclick="navigate('#/inbox?confirm_all=1');event.preventDefault()"
+        style="color:var(--muted);font-size:.82rem;font-weight:600;display:inline-flex;align-items:center;gap:4px;min-height:44px">
+        ${ic("check-circle",14)} mark all read</a>`;
+    }
+  }
+
+  const header = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;padding:14px 14px 6px">
+    <h2 style="margin:0;font-size:1rem">Inbox · ${unreadN} unread</h2>
+    ${markAllHtml}
+  </div>`;
+
+  const cards = all.length ? all.map(m=>{
+    const isRead = readSet.has(m.id);
+    return `<div class="card tappable ${isRead?"read":""}" onclick="navigate('#/inbox/${m.id}')">
+      <div style="display:flex;align-items:flex-start;gap:5px">
+        ${isRead?"":"<span class='udot'></span>"}
+        <span class="name" style="flex:1">${esc(m.subject)}</span>
+      </div>
+      <div class="meta">${kindPill(m.kind)}<span>${esc(m.from)} · ${ago(m.at)}</span></div>
+    </div>`;
+  }).join("") : `<div class="empty">No messages.</div>`;
+
+  container.innerHTML = kindFilter + header + cards;
+  updateBadge();
+}
+
+function markAllRead() {
+  INBOX.forEach(m=>readSet.add(m.id));
+}
+
+function renderInboxReader(id) {
+  const m = INBOX.find(m=>m.id===id);
+  if (!m) return `<div class="empty">Message not found.</div>`;
+  readSet.add(id);
+  updateBadge();
+  return `<div class="tile">
+    <div class="th">${kindPill(m.kind)} from <b>${esc(m.from)}</b></div>
+    <div style="padding:12px 14px 4px"><h2 style="margin:0 0 4px;font-size:1rem">${esc(m.subject)}</h2>
+      <div class="meta">${ago(m.at)}</div>
+    </div>
+    <div class="md">${renderMarkdown(m.body||"")}</div>
+  </div>`;
+}
+
+// ───────────────────────── 3. Tracks ─────────────────────────────────────────
+function renderTracks() {
+  const hash = currentRoute();
+  const params = new URLSearchParams(hash.includes("?") ? hash.split("?")[1] : "");
+  const f = params.get("f") || "active";
+  const groups = {
+    active: TRACKS.filter(t=>t.state==="running"||t.state==="idle"),
+    paused: TRACKS.filter(t=>t.state==="paused"),
+    never: TRACKS.filter(t=>t.state==="never"),
+  };
+  const seg = `<div class="seg">
+    ${["active","paused","never"].map(s=>`
+      <a class="${f===s?"on":""}" href="#/tracks?f=${s}" onclick="navigate('#/tracks?f=${s}');event.preventDefault()">
+        ${s.charAt(0).toUpperCase()+s.slice(1)} ${groups[s].length}
+      </a>`).join("")}
+  </div>`;
+  const rows = groups[f].map(t=>`
+    <div class="track-row tappable" onclick="navigate('#/tracks/${encodeURIComponent(t.name)}')">
+      <div style="flex:1">
+        <div class="tr-name">${t.name}</div>
+        ${t.focus?`<div class="tr-meta">${esc(t.focus)}</div>`:""}
+        ${t.blocked?`<div class="tr-meta" style="color:var(--warn)">${ic("clock",11)} ${esc(t.blocked)}</div>`:""}
+      </div>
+      <div style="text-align:right">
+        ${statePill(t.state)}
+        ${t.inbox?`<div style="font-size:.72rem;color:var(--bad);margin-top:3px">${t.inbox} new</div>`:""}
+      </div>
+    </div>`).join("")||`<div class="empty">No tracks.</div>`;
+  return `<div class="tile">${seg}${rows}</div>`;
+}
+
+function renderTrackDetail(name, tabId) {
+  const t = TRACKS.find(t=>t.name===name);
+  if (!t) return `<div class="empty">Track not found.</div>`;
+
+  const tabs = [
+    {id:"wakes",label:"Wakes"},
+    {id:"inbox",label:"Inbox"},
+    {id:"followups",label:"Followups"},
+    {id:"blocked",label:"Blocked"},
+    {id:"reports",label:"Reports"},
+  ];
+
+  const counts = {
+    wakes: WAKES.filter(w=>w.track===name).length,
+    inbox: t.inbox,
+    followups: FOLLOWUPS.filter(f=>f.track===name&&f.state==="open").length,
+    blocked: FOLLOWUPS.filter(f=>f.track===name&&f.state==="blocked").length,
+    reports: REPORTS.filter(r=>r.track===name).length,
+  };
+
+  const tstrip = `<div class="tstrip">
+    ${tabs.map(tab=>`
+      <a class="${tabId===tab.id?"on":""}" onclick="navigate('#/tracks/${encodeURIComponent(name)}/${tab.id}');event.preventDefault()" href="#">
+        ${tab.label}<span class="tct">${counts[tab.id]||0}</span>
+      </a>`).join("")}
+  </div>`;
+
+  const summary = `<div class="tile">
+    <div style="padding:12px 14px;border-bottom:1px solid var(--line)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        ${statePill(t.state)}
+        ${t.state==="running"?`<div class="running-line"><span class="rdot"></span> running now</div>`:""}
+      </div>
+      ${t.focus?`<div style="font-size:.85rem;color:var(--muted)"><b>Focus:</b> ${esc(t.focus)}</div>`:""}
+      ${t.blocked?`<div class="block-chip">${ic("clock",13)} ${esc(t.blocked)}</div>`:""}
+      <div style="display:flex;gap:12px;margin-top:8px;font-size:.75rem;color:var(--muted)">
+        <span>${t.wakes24} wakes · 24h</span>
+        <span>${t.empty24} empty · 24h</span>
+        <span class="cost">$${t.cost24.toFixed(2)} today</span>
+        <span>last: ${ago(t.last_wake)}</span>
+      </div>
+    </div>
+  </div>`;
+
+  let tabContent = "";
+  if (tabId==="wakes") {
+    const wks = WAKES.filter(w=>w.track===name).sort((a,b)=>new Date(b.started)-new Date(a.started));
+    tabContent = wks.map(w=>`
+      <div class="row-item tappable" onclick="navigate('#/wakes/${w.id}')">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="flex:1">
+            <div style="font-size:.88rem;font-weight:600">${w.slug}</div>
+            <div style="font-size:.75rem;color:var(--muted)">${ago(w.started)} · ${w.turns} turns · $${w.cost.toFixed(2)}</div>
+          </div>
+          ${w.state==="running"?`<div class="running-line"><span class="rdot"></span>live</div>`:""}
+        </div>
+      </div>`).join("")||`<div class="empty">No wakes.</div>`;
+  } else if (tabId==="inbox") {
+    const msgs = INBOX.filter(m=>m.from===name||m.to===name).sort((a,b)=>new Date(b.at)-new Date(a.at));
+    tabContent = msgs.map(m=>`
+      <div class="card tappable ${readSet.has(m.id)?"read":""}" onclick="navigate('#/inbox/${m.id}')">
+        <div style="display:flex;align-items:flex-start;gap:5px">
+          ${readSet.has(m.id)?"":"<span class='udot'></span>"}
+          <span class="name" style="flex:1">${esc(m.subject)}</span>
+        </div>
+        <div class="meta">${kindPill(m.kind)}<span>${ago(m.at)}</span></div>
+      </div>`).join("")||`<div class="empty">No messages.</div>`;
+  } else if (tabId==="followups"||tabId==="blocked") {
+    const st = tabId==="blocked"?"blocked":"open";
+    const fus = FOLLOWUPS.filter(f=>f.track===name&&f.state===st);
+    tabContent = fus.map(f=>`
+      <div class="fu-row" onclick="navigate('#/followups/${f.id}')">
+        <div class="fu-subj">${esc(f.subject)}</div>
+        <div class="fu-meta">
+          ${f.state==="blocked"?`${ic("clock",11)}<span style="color:var(--warn)">${esc(f.blocked_on)}</span>`:""}
+          <span>${ago(f.created)}</span>
+        </div>
+      </div>`).join("")||`<div class="empty">No items.</div>`;
+  } else if (tabId==="reports") {
+    const reps = REPORTS.filter(r=>r.track===name).sort((a,b)=>new Date(b.at)-new Date(a.at));
+    tabContent = reps.map(r=>`
+      <div class="rep-row" onclick="navigate('#/reports/${r.id}')">
+        ${ic("file-text",16)}
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:.88rem">${esc(r.title)}</div>
+          <div style="font-size:.75rem;color:var(--muted)">${ago(r.at)}</div>
+        </div>
+      </div>`).join("")||`<div class="empty">No reports.</div>`;
+  }
+
+  return summary + `<div class="tile">${tstrip}<div class="tile">${tabContent}</div></div>`;
+}
+
+// ───────────────────────── 4. Followups ──────────────────────────────────────
+function renderFollowups() {
+  const hash = currentRoute();
+  const params = new URLSearchParams(hash.includes("?") ? hash.split("?")[1] : "");
+  const st = params.get("s") || "open";
+  const tr = params.get("t") || "all";
+  const tracks = [...new Set(FOLLOWUPS.map(f=>f.track))].sort();
+
+  const seg = `<div class="seg" style="margin-bottom:0">
+    ${["open","blocked","all"].map(s=>`
+      <a class="${st===s?"on":""}" href="#/followups?s=${s}" onclick="navigate('#/followups?s=${s}');event.preventDefault()">
+        ${s.charAt(0).toUpperCase()+s.slice(1)}
+        ${s==="all"?"":` ${FOLLOWUPS.filter(f=>f.state===s).length}`}
+      </a>`).join("")}
+  </div>`;
+
+  const trackFilter = `<div style="padding:8px 14px;border-bottom:1px solid var(--line)">
+    <select onchange="navigate('#/followups?s=${st}&t='+this.value)" style="width:100%;font-size:16px;padding:6px 8px">
+      <option value="all" ${tr==="all"?"selected":""}>All tracks</option>
+      ${tracks.map(tn=>`<option value="${esc(tn)}" ${tr===tn?"selected":""}>${esc(tn)}</option>`).join("")}
+    </select>
+  </div>`;
+
+  const fus = FOLLOWUPS
+    .filter(f=>(st==="all"||f.state===st)&&(tr==="all"||f.track===tr))
+    .sort((a,b)=>new Date(a.created)-new Date(b.created));
+
+  const rows = fus.map(f=>`
+    <div class="fu-row" onclick="navigate('#/followups/${f.id}')">
+      <div class="fu-subj">${esc(f.subject)}</div>
+      <div class="fu-meta">
+        <span class="pill ${f.state==="blocked"?"warn":""}">${f.state}</span>
+        <span>${esc(f.track)}</span>
+        <span>${ago(f.created)}</span>
+      </div>
+      ${f.state==="blocked"?`<div style="font-size:.75rem;color:var(--warn);margin-top:3px;display:flex;align-items:center;gap:4px">${ic("clock",11)} ${esc(f.blocked_on)}</div>`:""}
+    </div>`).join("")||`<div class="empty">No followups.</div>`;
+
+  return `<div class="tile">${seg}${trackFilter}${rows}</div>`;
+}
+
+function renderFollowupReader(id) {
+  const f = FOLLOWUPS.find(f=>f.id===id);
+  if (!f) return `<div class="empty">Followup not found.</div>`;
+  return `<div class="tile">
+    <div class="th"><span class="pill ${f.state==="blocked"?"warn":""}">${f.state}</span> ${esc(f.track)}</div>
+    <div style="padding:14px">
+      <h2 style="margin:0 0 8px;font-size:1rem">${esc(f.subject)}</h2>
+      <div class="meta">${ago(f.created)}</div>
+      ${f.state==="blocked"?`<div class="block-chip" style="margin-top:10px;padding:0">${ic("clock",14)} ${esc(f.blocked_on)}</div>`:""}
+    </div>
+    <div style="padding:0 14px 14px">
+      <div style="font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px">
+        <b>Progress:</b> (empty — not yet started)
+      </div>
+    </div>
+  </div>`;
+}
+
+// ───────────────────────── 5. Wakes ──────────────────────────────────────────
+function renderWakes() {
+  const hash = currentRoute();
+  const params = new URLSearchParams(hash.includes("?") ? hash.split("?")[1] : "");
+  const tr = params.get("t") || "all";
+  const tracks = [...new Set(WAKES.map(w=>w.track))].sort();
+
+  const running = WAKES.filter(w=>w.state==="running"&&(tr==="all"||w.track===tr));
+  const recent = WAKES.filter(w=>w.state!=="running"&&(tr==="all"||w.track===tr))
+    .sort((a,b)=>new Date(b.started)-new Date(a.started));
+
+  const filter = `<div style="padding:8px 14px;border-bottom:1px solid var(--line)">
+    <select onchange="navigate('#/wakes?t='+this.value)" style="width:100%;font-size:16px;padding:6px 8px">
+      <option value="all" ${tr==="all"?"selected":""}>All tracks</option>
+      ${tracks.map(tn=>`<option value="${esc(tn)}" ${tr===tn?"selected":""}>${esc(tn)}</option>`).join("")}
+    </select>
+  </div>`;
+
+  let html = `<div class="tile">${filter}`;
+  if (running.length) {
+    html += `<div class="th">${ic("zap",12)} Live · ${running.length}</div>`;
+    html += running.map(w=>`
+      <div class="row-item tappable" onclick="navigate('#/wakes/${w.id}')">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="flex:1">
+            <div style="font-weight:600;font-size:.9rem">${w.track}</div>
+            <div style="font-size:.75rem;color:var(--muted)">${w.slug}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="running-line" style="justify-content:flex-end"><span class="rdot"></span>live</div>
+            <div class="cost">${w.turns} turns · $${w.cost.toFixed(2)}</div>
+          </div>
+        </div>
+      </div>`).join("");
+  }
+
+  html += `<div class="th">${ic("history",12)} Recent · ${recent.length}</div>`;
+  html += recent.map(w=>`
+    <div class="row-item tappable" onclick="navigate('#/wakes/${w.id}')">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:.85rem">${w.track}</div>
+          <div style="font-size:.75rem;color:var(--muted)">${w.slug}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="cost">${ago(w.started)}</div>
+          <div class="cost">${w.turns} turns · $${w.cost.toFixed(2)}</div>
+        </div>
+      </div>
+    </div>`).join("");
+
+  html += `</div>`;
+  return html;
+}
+
+function renderWakeDetail(id) {
+  const w = WAKES.find(w=>w.id===id);
+  if (!w) return `<div class="empty">Wake not found.</div>`;
+  const isLive = w.state==="running";
+  return `<div class="tile">
+    <div class="th">${esc(w.track)} · ${esc(w.slug)}</div>
+    <div style="padding:14px 14px 10px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+        ${isLive?`<div class="running-line"><span class="rdot"></span>running</div>`:`<span class="pill ok">finished</span>`}
+        <span class="cost">${ago(w.started)} · ${w.turns} turns · $${w.cost.toFixed(2)}</span>
+      </div>
+      <div class="tile" style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)">
+        <div style="background:var(--card);padding:10px 12px"><div style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Started</div><div style="font-size:.85rem">${fmtDate(w.started)}</div></div>
+        <div style="background:var(--card);padding:10px 12px"><div style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Ended</div><div style="font-size:.85rem">${isLive?"—":fmtDate(w.ended)}</div></div>
+      </div>
+    </div>
+    <div style="padding:0 14px 14px;display:flex;gap:10px">
+      <a href="#/wakes/${id}/log" onclick="navigate('#/wakes/${id}/log');event.preventDefault()"
+        style="display:inline-flex;align-items:center;gap:5px;min-height:44px;font-size:.85rem;font-weight:600">
+        ${ic("zap",14)} ${isLive?"watch live log":"view log"}
+      </a>
+    </div>
+  </div>`;
+}
+
+// ───────────────────────── 6. Wake log ───────────────────────────────────────
+const FAKE_LOG_EVENTS = [
+  {type:"say",text:"Reading inbox and followup state before deciding what to do this wake."},
+  {type:"tool",text:"scry_sql — SELECT id, summary FROM scry__doc WHERE kind = 'lesson' LIMIT 10"},
+  {type:"res",text:"→ 7 results returned"},
+  {type:"say",text:"Found 3 relevant lessons. Applying them. The key one: always read prior wake reports before acting."},
+  {type:"tool",text:"Read — agent/reports/2026-12-04T19-11-05Z-wake-dashboard-marker-correction.md"},
+  {type:"res",text:"→ 847 chars"},
+  {type:"think",text:"Prior wake shipped a marker correction. No open followups from that wake. Good."},
+  {type:"tool",text:"Glob — agent/runtime/tracks/reflect-worker/inbox/*.md"},
+  {type:"res",text:"→ 2 files found"},
+  {type:"say",text:"Two inbox messages. Reading them now."},
+  {type:"tool",text:"Read — 2026-12-04T19-29-58Z-interactive-mobile-dashboard-prototype-on-the-mocks-pages.md"},
+  {type:"res",text:"→ 2.1kb"},
+  {type:"tool",text:"Read — 2026-12-04T19-39-27Z-inbox-unread-dot-before-the-subject-more-tab-alignment-and-a.md"},
+  {type:"res",text:"→ 1.4kb"},
+  {type:"say",text:"Two tasks: (1) build mobile dashboard prototype on mocks site, (2) live dashboard: unread dot placement, More nav alignment, preview setting. I'll tackle the live fixes first (surgical changes to reflect_dashboard.py), then build the prototype."},
+  {type:"tool",text:"Read — agent/scripts/reflect_dashboard.py (lines 855–900)"},
+  {type:"res",text:"→ CSS nav section read"},
+  {type:"tool",text:"Edit — agent/scripts/reflect_dashboard.py (3 surgical changes)"},
+  {type:"res",text:"→ saved"},
+  {type:"say",text:"Live dashboard changes applied. Restarting service."},
+  {type:"end",text:"Shipped: dashboard fixes + mobile prototype in progress"},
+];
+
+function renderWakeLog(id) {
+  const w = WAKES.find(w=>w.id===id);
+  const isLive = w&&w.state==="running";
+  let html = `<div id="log-wrap">`;
+  if (isLive) {
+    html += `<div class="livebar"><span class="live-dot"></span><span>live · appending events</span></div>`;
+  }
+  html += `<div class="log" id="log-events">`;
+  const events = isLive ? FAKE_LOG_EVENTS.slice(0,5) : FAKE_LOG_EVENTS;
+  html += events.map(renderLogEvent).join("");
+  if (!isLive) {
+    html += `<div class="ev end">${ic("check-circle",14)} finished · ${w?w.turns:0} turns · $${w?w.cost.toFixed(2):"0.00"}</div>`;
+  }
+  html += `</div></div>`;
+  if (isLive) {
+    html += `<button id="follow-btn" onclick="scrollToBottom()">
+      ${ic("arrow-down",14)} new output
+    </button>`;
+  }
+  return html;
+}
+
+function renderLogEvent(ev) {
+  const cls = ev.type==="say"?"say":ev.type==="tool"?"tool":ev.type==="res"?"res":ev.type==="think"?"think":ev.type==="end"?"end":"";
+  const icon = ev.type==="tool"?ic("wrench",13)+" ":ev.type==="res"?ic("chevron-right",12)+" ":ev.type==="end"?ic("check-circle",13)+" ":"";
+  return `<div class="ev ${cls}">${icon}${esc(ev.text)}</div>`;
+}
+
+function startLiveWake(id) {
+  const w = WAKES.find(w=>w.id===id);
+  if (!w||w.state!=="running") return;
+  let evIdx = 5;
+  liveWakePinned = true;
+
+  const content = document.getElementById("content");
+  if (content) {
+    content.addEventListener("scroll", ()=>{
+      const bottom = content.scrollHeight - content.scrollTop - content.clientHeight < 60;
+      liveWakePinned = bottom;
+      const btn = document.getElementById("follow-btn");
+      if (btn) btn.style.display = liveWakePinned ? "none" : "";
+    });
+  }
+
+  liveWakeTimer = setInterval(()=>{
+    const logEl = document.getElementById("log-events");
+    if (!logEl) { stopLiveWake(); return; }
+    if (evIdx >= FAKE_LOG_EVENTS.length) {
+      logEl.insertAdjacentHTML("beforeend",
+        `<div class="ev end">${ic("check-circle",13)} finished · 38 turns · $1.78</div>`);
+      stopLiveWake();
+      const bar = document.querySelector(".livebar");
+      if (bar) bar.innerHTML = `${ic("check-circle",14)}<span>finished</span>`;
+      return;
+    }
+    const ev = FAKE_LOG_EVENTS[evIdx++];
+    logEl.insertAdjacentHTML("beforeend", renderLogEvent(ev));
+    if (liveWakePinned) scrollToBottom();
+    else {
+      const btn = document.getElementById("follow-btn");
+      if (btn) btn.style.display = "";
+    }
+  }, 2000);
+}
+
+function stopLiveWake() {
+  if (liveWakeTimer) { clearInterval(liveWakeTimer); liveWakeTimer = null; }
+}
+
+function scrollToBottom() {
+  const content = document.getElementById("content");
+  if (content) content.scrollTop = content.scrollHeight;
+  liveWakePinned = true;
+  const btn = document.getElementById("follow-btn");
+  if (btn) btn.style.display = "none";
+}
+
+// ───────────────────────── 7. Reports ────────────────────────────────────────
+function renderReports() {
+  const hash = currentRoute();
+  const params = new URLSearchParams(hash.includes("?") ? hash.split("?")[1] : "");
+  const kind = params.get("k") || "wake";
+  const tr = params.get("t") || "all";
+  const tracks = [...new Set(REPORTS.map(r=>r.track))].sort();
+
+  const seg = `<div class="seg" style="margin-bottom:0">
+    <a class="${kind==="wake"?"on":""}" href="#/reports?k=wake" onclick="navigate('#/reports?k=wake');event.preventDefault()">Wake reports</a>
+    <a class="${kind==="other"?"on":""}" href="#/reports?k=other" onclick="navigate('#/reports?k=other');event.preventDefault()">Other</a>
+  </div>`;
+
+  const filter = `<div style="padding:8px 14px;border-bottom:1px solid var(--line)">
+    <select onchange="navigate('#/reports?k=${kind}&t='+this.value)" style="width:100%;font-size:16px;padding:6px 8px">
+      <option value="all" ${tr==="all"?"selected":""}>All tracks</option>
+      ${tracks.map(tn=>`<option value="${esc(tn)}" ${tr===tn?"selected":""}>${esc(tn)}</option>`).join("")}
+    </select>
+  </div>`;
+
+  const reps = REPORTS.filter(r=>
+    (kind==="wake"?r.kind==="wake":r.kind!=="wake")&&(tr==="all"||r.track===tr)
+  ).sort((a,b)=>new Date(b.at)-new Date(a.at));
+
+  const rows = reps.map(r=>`
+    <div class="rep-row" onclick="navigate('#/reports/${r.id}')">
+      ${ic("file-text",16)}
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:.88rem">${esc(r.title)}</div>
+        <div style="font-size:.75rem;color:var(--muted)">${esc(r.track)} · ${ago(r.at)}</div>
+      </div>
+    </div>`).join("")||`<div class="empty">No reports.</div>`;
+
+  return `<div class="tile">${seg}${filter}${rows}</div>`;
+}
+
+function renderReportReader(id) {
+  const r = REPORTS.find(r=>r.id===id);
+  if (!r) return `<div class="empty">Report not found.</div>`;
+  const body = `## ${r.title}\n\nThis is a mock wake report for the **${r.track}** track.\n\n### What shipped\n\n- Primary deliverable completed\n- Tests passing\n- Committed to main\n\n### What's still open\n\n- Follow-up items noted in followup/ directory\n- Waiting on originator approval for next phase\n\n### Cost\n\n$${WAKES.find(w=>w.track===r.track)?WAKES.find(w=>w.track===r.track).cost.toFixed(2):"0.00"} this wake`;
+  return `<div class="tile">
+    <div class="th">${esc(r.track)} · ${ago(r.at)}</div>
+    <div class="md">${renderMarkdown(body)}</div>
+  </div>`;
+}
+
+// ───────────────────────── markdown renderer ─────────────────────────────────
+function renderMarkdown(md) {
+  // Very minimal markdown → HTML
+  let html = md
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/```([\s\S]*?)```/g,(_,c)=>`<pre><code>${c}</code></pre>`)
+    .replace(/`([^`]+)`/g,"<code>$1</code>")
+    .replace(/^### (.+)$/gm,"<h3>$1</h3>")
+    .replace(/^## (.+)$/gm,"<h2>$1</h2>")
+    .replace(/^# (.+)$/gm,"<h1>$1</h1>")
+    .replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")
+    .replace(/\*(.+?)\*/g,"<em>$1</em>")
+    .replace(/^- (.+)$/gm,"<li>$1</li>")
+    .replace(/(<li>.*<\/li>)/gs, m=>`<ul>${m}</ul>`)
+    .replace(/\n\n/g,"</p><p>")
+    .replace(/\n/g,"<br>");
+  return `<p>${html}</p>`;
+}
+
+function esc(s) {
+  if (!s) return "";
+  return String(s)
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;");
+}
+
+// ───────────────────────── more menu ─────────────────────────────────────────
+document.getElementById("more-btn").addEventListener("click", e=>{
+  e.stopPropagation();
+  const menu = document.getElementById("more-menu");
+  const btn = document.getElementById("more-btn");
+  const open = menu.classList.toggle("open");
+  btn.setAttribute("aria-expanded", open);
+});
+document.addEventListener("click", e=>{
+  const menu = document.getElementById("more-menu");
+  const btn = document.getElementById("more-btn");
+  if (!menu.contains(e.target)&&e.target!==btn) {
+    menu.classList.remove("open");
+    btn.setAttribute("aria-expanded","false");
+  }
+});
+
+// ───────────────────────── hash routing ──────────────────────────────────────
+document.querySelectorAll("nav.tabs a, .more-menu a").forEach(a=>{
+  a.addEventListener("click", e=>{
+    e.preventDefault();
+    document.getElementById("more-menu")?.classList.remove("open");
+    navigate(a.getAttribute("href"));
+  });
+});
+window.addEventListener("popstate", ()=>render());
+
+// ───────────────────────── theme toggle ──────────────────────────────────────
+function toggleTheme() {
+  document.body.classList.toggle("dark");
+  const btn = document.getElementById("theme-btn");
+  const isDark = document.body.classList.contains("dark");
+  btn.innerHTML = isDark
+    ? `<svg class="i" width="14" height="14"><use href="#i-sun"/></svg>`
+    : `<svg class="i" width="14" height="14"><use href="#i-moon"/></svg>`;
+}
+
+// ───────────────────────── boot ──────────────────────────────────────────────
+updateBadge();
+render();
+</script>
+</body>
+</html>
