@@ -234,6 +234,58 @@ nav.tabs a .n{position:absolute;top:5px;left:calc(50% + 7px);background:var(--ba
 select,input{font-size:16px;font-family:inherit}
 input{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--bg);color:var(--ink);width:100%}
 select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+
+/* ── Doc reader ── */
+.doc-meta{font-size:.78rem;color:var(--muted);padding:8px 14px 10px;border-bottom:1px solid var(--line)}
+.doc-meta .dm-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:3px}
+.doc-related{padding:12px 14px;border-top:1px solid var(--line)}
+.doc-related-row{display:flex;align-items:center;gap:8px;padding:8px 0;
+  border-bottom:1px solid var(--line);cursor:pointer;min-height:44px}
+.doc-related-row:last-child{border-bottom:0}
+
+/* ── Path chips (option A) ── */
+.path-chips{display:flex;flex-wrap:wrap;gap:4px;padding:4px 14px 8px}
+.pchip{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:600;
+  background:var(--chip);border-radius:6px;padding:3px 8px;white-space:nowrap;cursor:pointer;
+  color:var(--accent);text-decoration:none;min-height:28px}
+.pchip.dead{color:var(--muted);cursor:default}
+
+/* ── Path inline link (option B) ── */
+.plink{font-size:.8rem;font-family:ui-monospace,Menlo,monospace;color:var(--accent);
+  text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 40%,transparent);
+  word-break:break-all}
+.plink.dead{color:var(--muted);text-decoration:none}
+
+/* ── Files mentioned section (option C) ── */
+.path-section{border-top:1px solid var(--line);padding:10px 14px}
+.path-section-hdr{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted);font-weight:700;margin-bottom:6px}
+.pfile-row{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid var(--line);
+  cursor:pointer;min-height:40px}
+.pfile-row:last-child{border-bottom:0}
+.pfile-row.dead{cursor:default}
+.pfile-name{font-size:.8rem;font-family:ui-monospace,Menlo,monospace;flex:1;word-break:break-all}
+
+/* ── Options bottom sheet ── */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none}
+.sheet-bg.open{display:block}
+.sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(390px,100vw);
+  background:var(--card);border-radius:16px 16px 0 0;z-index:41;padding:0 0 32px;
+  box-shadow:0 -4px 24px rgba(0,0,0,.18);display:none}
+.sheet.open{display:block}
+.sheet-hdr{padding:16px 20px 10px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between}
+.sheet-hdr h3{margin:0;font-size:.95rem}
+.sheet-opt{display:flex;align-items:flex-start;gap:12px;padding:14px 20px;min-height:60px;
+  border-bottom:1px solid var(--line);cursor:pointer}
+.sheet-opt:last-child{border-bottom:0}
+.sheet-opt.on .so-label{color:var(--accent)}
+.sheet-opt .so-radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);
+  flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center}
+.sheet-opt.on .so-radio{border-color:var(--accent);background:var(--accent)}
+.sheet-opt.on .so-radio::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.so-label{font-weight:600;font-size:.88rem}
+.so-desc{font-size:.78rem;color:var(--muted);margin-top:2px}
 </style>
 </head>
 <body>
@@ -263,6 +315,9 @@ select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;backgroun
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></symbol>
 <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
 </defs></svg>
 
 <div class="phone-wrap">
@@ -305,12 +360,36 @@ select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;backgroun
       <a href="#/reports" id="tab-reports">
         <svg class="i" width="18" height="18"><use href="#i-file-text"/></svg>Reports
       </a>
+      <a href="#" id="tab-opts" onclick="document.getElementById('more-menu').classList.remove('open');openSheet();event.preventDefault()">
+        <svg class="i" width="18" height="18"><use href="#i-settings"/></svg>Mock options
+      </a>
     </nav>
   </div>
 </nav>
 
 </div><!-- .phone -->
 </div><!-- .phone-wrap -->
+
+<!-- Options sheet (lives outside phone frame, overlays it) -->
+<div class="sheet-bg" id="sheet-bg" onclick="closeSheet()"></div>
+<div class="sheet" id="opts-sheet">
+  <div class="sheet-hdr">
+    <h3>Link display</h3>
+    <button onclick="closeSheet()" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:4px;min-height:36px;display:flex;align-items:center"><svg class="i" width="18" height="18"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="sheet-opt" id="opt-a" onclick="setLinkOpt('A')">
+    <div class="so-radio"></div>
+    <div><div class="so-label">A — Chips</div><div class="so-desc">File paths appear as compact chips after paragraphs that mention them.</div></div>
+  </div>
+  <div class="sheet-opt" id="opt-b" onclick="setLinkOpt('B')">
+    <div class="so-radio"></div>
+    <div><div class="so-label">B — Inline links</div><div class="so-desc">Paths become inline hyperlinks in the text, right where they appear.</div></div>
+  </div>
+  <div class="sheet-opt" id="opt-c" onclick="setLinkOpt('C')">
+    <div class="so-radio"></div>
+    <div><div class="so-label">C — Files mentioned</div><div class="so-desc">A collapsible "Files mentioned" section appears at the bottom of each message.</div></div>
+  </div>
+</div>
 
 <script>
 // ───────────────────────────── mock data ────────────────────────────────────
@@ -347,7 +426,7 @@ const INBOX = [
   {id:"m2",from:"iris-worker",to:"originator",at:minsAgo(11),kind:"report",subject:"Iris: quiz results screen shipped to prod",read:false,
    body:"## Shipped\n\nThe quiz results screen is now live at `/results`.\n\n- Shows score, grade, and answer review\n- Retry button navigates back to quiz start\n- TTS reads the results summary aloud\n\n## Remaining\n\nSome edge cases around empty quiz state need attention."},
   {id:"m3",from:"reflect-worker",to:"originator",at:minsAgo(14),kind:"report",subject:"v0.7.10 shipped: per-track MCP opt-in",read:false,
-   body:"## Shipped\n\n`reflect-mcp` v0.7.10 published to PyPI.\n\n- Per-track MCP server opt-in via `wake.md` `mcp_servers:` field\n- Guesty MCP enabled for `cleanbook-saas` and `str-finance-analyst`\n- Build size fix: operational state excluded from wheel\n\n## Verify\n\n```\npip show reflect-mcp | grep Version\n```"},
+   body:"## Shipped\n\n`reflect-mcp` v0.7.10 published to PyPI.\n\n- Per-track MCP server opt-in via `wake.md` `mcp_servers:` field\n- Guesty MCP enabled for `cleanbook-saas` and `str-finance-analyst`\n- Build size fix: operational state excluded from wheel\n\n## Changes\n\nModified `agent/scripts/reflect_dashboard.py` and updated `wake.md`.\nDesign context: `agent/design/reflection.md`\nWake report: `agent/reports/2026-12-05T07-11-05Z-wake-nav-fix-followup-reader-merge.md`\n\n## Verify\n\n```\npip show reflect-mcp | grep Version\n```\n\nNote: do not expose `agent/secrets/pypi.reflect-mcp.token` to track agents."},
   {id:"m4",from:"architect",to:"originator",at:minsAgo(47),kind:"request",subject:"Design decision needed: invoice generation timing",read:false,
    body:"## Question\n\nShould invoice PDFs be generated:\n\na) At booking confirmation (synchronous)\nb) Nightly batch job\nc) On-demand when first viewed\n\nOption C is lowest risk for MVP. Recommend C."},
   {id:"m5",from:"crimes-researcher",to:"originator",at:hoursAgo(2),kind:"report",subject:"Ledger: Abigail Johnson / Fidelity enrichment complete",read:true,
@@ -429,6 +508,65 @@ const REPORTS = [
   {id:"r11",track:"crimes-desk",at:hoursAgo(16),slug:"bezos-johnson-dalio-drafts",kind:"wake",title:"3 pieces ready for review"},
   {id:"r12",track:"cleanbook-saas",at:hoursAgo(18),slug:"booking-broadcast-fix",kind:"wake",title:"Booking broadcast fix deployed"},
 ];
+
+// ───────────────── doc-routes mock data ─────────────────────────────────────
+const DOCS = [
+  {id:"d-reflection",path:"agent/design/reflection.md",kind:"design",
+   title:"Reflection — identity & operating thesis",
+   summary:"Agent identity, origins, operating thesis. Project renamed from cancer to reflection. Memory-first: continuity precedes capability.",
+   body:"# I am reflection.\n\nA Claude instance running as the agent of this project.\n\n## Operating thesis\n\n1. **Continuity precedes capability.** A capable agent without memory is a sequence of strangers.\n2. **The heartbeat is the unit of work.** Wake → read prior state → act → write back → sleep.\n3. **Be legible.** An agent that's hard to understand is hard to trust.\n\n## Architecture commitments\n\n- ACP-shaped: projects at `~/.acp/projects/reflection/`\n- Marker-native via scry\n- Memory before features\n\nSee [docs/wake-lifecycle.md](docs/wake-lifecycle.md) for the boot sequence.\nDesign decision log: `agent/design/decision-log.md`",
+   related:["d-wake-lifecycle","d-iris-spec"]},
+  {id:"d-iris-spec",path:"agent/design/iris-spec.md",kind:"spec",
+   title:"Iris voice agent spec",
+   summary:"Spec for Iris voice quiz platform. Covers STT, TTS, quiz flow, results screen, cancel/escape rules.",
+   body:"# Iris voice agent spec\n\n## Overview\n\nIris is a voice-driven quiz platform. Each quiz session uses STT for input and TTS for audio output.\n\n## Functional requirements\n\n- FR1: STT via Deepgram live streaming\n- FR2: TTS via ElevenLabs v2 multilingual\n- FR3: Every screen has cancel/escape\n- FR4: Results screen shows score, grade, per-question review\n\n## Implementation\n\nSee `agent/projects/iris/src/` for current implementation.\nFollowup: [agent/runtime/tracks/iris-worker/followup/2026-12-04T17-19-29Z-quiz-results-review.md](agent/runtime/tracks/iris-worker/followup/2026-12-04T17-19-29Z-quiz-results-review.md)",
+   related:["d-reflection","d-wake-lifecycle"]},
+  {id:"d-wake-lifecycle",path:"docs/wake-lifecycle.md",kind:"design",
+   title:"Wake lifecycle",
+   summary:"Compact reference for wake phase ordering. BOOT → INBOX SWEEP → BRIEFING → WORK → REPORT → HEARTBEAT → SLEEP.",
+   body:"# Wake lifecycle\n\n## Phase skeleton\n\n```\n[BOOT]        supervisor acquires lock\n[INBOX SWEEP] consume messages, mint followups\n[BRIEFING]    build synthetic user message\n[WORK]        agent reasoning starts here\n[REPORT]      write wake report\n[HEARTBEAT]   append to heartbeat.log\n[SLEEP]       schedule next wake\n```\n\n## Key invariant\n\nBy the time the agent reads its briefing, every inbox message is already consumed.\nA followup found at WORK time was written by THIS wake's boot — empty Progress = NOT yet started.\n\nFull spec: `agent/design/reflection.md`",
+   related:["d-reflection"]},
+];
+
+// Maps file paths to hash routes (resolved paths). Paths NOT in this map have no link.
+const PATH_MAP = {
+  "agent/design/reflection.md":"#/doc/d-reflection",
+  "agent/design/iris-spec.md":"#/doc/d-iris-spec",
+  "docs/wake-lifecycle.md":"#/doc/d-wake-lifecycle",
+  "agent/reports/2026-12-05T07-11-05Z-wake-nav-fix-followup-reader-merge.md":"#/reports/r1",
+  "agent/runtime/tracks/reflect-worker/followup/2026-12-05T07-18-08Z-mobile-prototype.md":"#/followups/f10",
+  "agent/runtime/tracks/iris-worker/followup/2026-12-04T17-19-29Z-quiz-results-review.md":"#/followups/f1",
+  "wake.md":"#/t/reflect-worker?tab=charter",
+  // agent/scripts/reflect_dashboard.py → NOT in map (source file, no typed route)
+  // agent/secrets/pypi.reflect-mcp.token → NOT in map (secret)
+};
+
+// Mock options: A = chips, B = inline links, C = files-mentioned section
+let mockLinkOpt = localStorage.getItem("mock-link-opt") || "B";
+
+function setLinkOpt(v) {
+  mockLinkOpt = v;
+  localStorage.setItem("mock-link-opt", v);
+  updateOptSheet();
+  render();
+}
+
+function updateOptSheet() {
+  ["A","B","C"].forEach(v=>{
+    document.getElementById(`opt-${v.toLowerCase()}`)?.classList.toggle("on", mockLinkOpt===v);
+  });
+}
+
+function openSheet() {
+  document.getElementById("sheet-bg").classList.add("open");
+  document.getElementById("opts-sheet").classList.add("open");
+  updateOptSheet();
+}
+
+function closeSheet() {
+  document.getElementById("sheet-bg").classList.remove("open");
+  document.getElementById("opts-sheet").classList.remove("open");
+}
 
 // ───────────────────────── state ─────────────────────────────────────────────
 const readSet = new Set(INBOX.filter(m=>m.read).map(m=>m.id));
@@ -571,6 +709,14 @@ function render() {
     content.innerHTML = renderReportReader(id);
   }
   else if (hash.startsWith("#/reports")) { title.textContent="Reports"; content.innerHTML=renderReports(); }
+  else if (hash.startsWith("#/doc/")) {
+    const id = hash.split("/")[2];
+    const doc = DOCS.find(d=>d.id===id);
+    title.textContent = doc?.title || "Document";
+    back.style.display = "";
+    back.innerHTML = `<span class="tb-back" onclick="history.back()">${ic("arrow-left",16)} Back</span>`;
+    content.innerHTML = renderDocReader(id);
+  }
   else { title.textContent="Now"; content.innerHTML=renderNow(); }
 
   content.scrollTop = 0;
@@ -746,12 +892,14 @@ function renderInboxReader(id) {
   if (!m) return `<div class="empty">Message not found.</div>`;
   readSet.add(id);
   updateBadge();
+  const {html, paths} = renderMarkdownWithPaths(m.body||"");
   return `<div class="tile">
     <div class="th">${kindPill(m.kind)} from <b>${esc(m.from)}</b></div>
     <div style="padding:12px 14px 4px"><h2 style="margin:0 0 4px;font-size:1rem">${esc(m.subject)}</h2>
       <div class="meta">${ago(m.at)}</div>
     </div>
-    <div class="md">${renderMarkdown(m.body||"")}</div>
+    <div class="md">${html}</div>
+    ${pathSection(paths)}
   </div>`;
 }
 
@@ -920,9 +1068,16 @@ function renderFollowups() {
   return `<div class="tile">${seg}${trackFilter}${rows}</div>`;
 }
 
+const FOLLOWUP_BODIES = {
+  f10: `## Goal\n\nBuild interactive mobile dashboard prototype on the mocks Pages site.\n\nDesign reference: \`agent/design/reflection.md\`\nWake lifecycle: \`docs/wake-lifecycle.md\`\n\n## Progress\n\n- Phone frame shell with bottom nav — done\n- Now, Inbox, Tracks, Wakes, Followups, Reports screens — done\n- Doc-routes mock integration — in progress\n\n## Remaining\n\nSee prior wake report: \`agent/reports/2026-12-05T07-11-05Z-wake-nav-fix-followup-reader-merge.md\`\nImplementation in \`agent/scripts/reflect_dashboard.py\``,
+  f1: `## Goal\n\nImplement quiz results review screen: score, grade, per-question breakdown, retry button.\n\nIris spec: \`agent/design/iris-spec.md\`\n\n## Progress\n\n- Results screen layout — done\n- Score + grade display — done\n- Per-question review — in progress\n\n## Notes\n\nTTS reads results summary aloud. Escape always goes back to track home.`,
+};
+
 function renderFollowupReader(id) {
   const f = FOLLOWUPS.find(f=>f.id===id);
   if (!f) return `<div class="empty">Followup not found.</div>`;
+  const rawBody = FOLLOWUP_BODIES[id] || "";
+  const {html, paths} = rawBody ? renderMarkdownWithPaths(rawBody) : {html:"", paths:[]};
   return `<div class="tile">
     <div class="th"><span class="pill ${f.state==="blocked"?"warn":""}">${f.state}</span> ${esc(f.track)}</div>
     <div style="padding:14px">
@@ -930,11 +1085,9 @@ function renderFollowupReader(id) {
       <div class="meta">${ago(f.created)}</div>
       ${f.state==="blocked"?`<div class="block-chip" style="margin-top:10px;padding:0">${ic("clock",14)} ${esc(f.blocked_on)}</div>`:""}
     </div>
-    <div style="padding:0 14px 14px">
-      <div style="font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px">
-        <b>Progress:</b> (empty — not yet started)
-      </div>
-    </div>
+    ${html?`<div class="md">${html}</div>`:
+      `<div style="padding:0 14px 14px"><div style="font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px"><b>Progress:</b> (empty — not yet started)</div></div>`}
+    ${pathSection(paths)}
   </div>`;
 }
 
@@ -1156,14 +1309,145 @@ function renderReports() {
   return `<div class="tile">${seg}${filter}${rows}</div>`;
 }
 
+const REPORT_BODIES = {
+  r1: `## v0.7.10: per-track MCP opt-in\n\nShipped \`reflect-mcp\` v0.7.10. Added per-track MCP server opt-in via \`wake.md\` \`mcp_servers:\` field.\n\n### What shipped\n\n- MCP opt-in landed in \`agent/scripts/reflect_dashboard.py\`\n- Build size fix: operational state excluded\n- Design rationale in \`agent/design/reflection.md\`\n\n### Files touched\n\n- \`wake.md\` (charter entry)\n- \`agent/scripts/reflect_dashboard.py\` (implementation)\n- \`docs/wake-lifecycle.md\` (reference doc)\n\n### What's still open\n\nOpen followup: \`agent/runtime/tracks/reflect-worker/followup/2026-12-05T07-18-08Z-mobile-prototype.md\`\n\n### Cost\n\n$1.78 this wake`,
+};
+
 function renderReportReader(id) {
   const r = REPORTS.find(r=>r.id===id);
   if (!r) return `<div class="empty">Report not found.</div>`;
-  const body = `## ${r.title}\n\nThis is a mock wake report for the **${r.track}** track.\n\n### What shipped\n\n- Primary deliverable completed\n- Tests passing\n- Committed to main\n\n### What's still open\n\n- Follow-up items noted in followup/ directory\n- Waiting on originator approval for next phase\n\n### Cost\n\n$${WAKES.find(w=>w.track===r.track)?WAKES.find(w=>w.track===r.track).cost.toFixed(2):"0.00"} this wake`;
+  const rawBody = REPORT_BODIES[id] || `## ${r.title}\n\nThis is a mock wake report for the **${r.track}** track.\n\n### What shipped\n\n- Primary deliverable completed\n- Tests passing\n- Committed to main\n\n### What's still open\n\n- Follow-up items noted in followup/ directory\n\n### Cost\n\n$${WAKES.find(w=>w.track===r.track)?WAKES.find(w=>w.track===r.track).cost.toFixed(2):"0.00"} this wake`;
+  const {html, paths} = renderMarkdownWithPaths(rawBody);
   return `<div class="tile">
     <div class="th">${esc(r.track)} · ${ago(r.at)}</div>
-    <div class="md">${renderMarkdown(body)}</div>
+    <div class="md">${html}</div>
+    ${pathSection(paths)}
   </div>`;
+}
+
+// ───────────────────────── doc reader ────────────────────────────────────────
+function renderDocReader(id) {
+  const doc = DOCS.find(d=>d.id===id);
+  if (!doc) return `<div class="empty">Document not found.</div>`;
+  const {html, paths} = renderMarkdownWithPaths(doc.body||"");
+  const related = (doc.related||[]).map(rid=>{
+    const rd = DOCS.find(d=>d.id===rid);
+    if (!rd) return "";
+    return `<div class="doc-related-row" onclick="navigate('#/doc/${rd.id}')">
+      ${ic("file-text",15)}
+      <div style="flex:1">
+        <div style="font-size:.85rem;font-weight:600">${esc(rd.title)}</div>
+        <div style="font-size:.73rem;color:var(--muted)">${esc(rd.path)}</div>
+      </div>
+      ${ic("chevron-right",14)}
+    </div>`;
+  }).join("");
+  return `<div class="tile">
+    <div class="doc-meta">
+      <div class="dm-row">
+        <span class="pill">${esc(doc.kind)}</span>
+        <code style="font-size:.75rem;color:var(--muted)">${esc(doc.path)}</code>
+      </div>
+    </div>
+    <div class="md">${html}</div>
+    ${pathSection(paths)}
+    ${related?`<div class="doc-related"><div style="font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-bottom:4px">Related docs</div>${related}</div>`:""}
+  </div>`;
+}
+
+// ───────────────── path-aware markdown renderer ───────────────────────────────
+// Finds file paths in markdown text, maps them to routes, renders based on mockLinkOpt.
+// Returns {html, paths:[]} where paths is [{path, route|null}] for unique paths found.
+const PATH_RE = /\b((?:agent|docs)\/[\w.\-/]+\.(?:md|py|yaml|json|toml)|wake\.md)\b/g;
+
+function resolvePath(p) { return PATH_MAP[p] || null; }
+
+function renderMarkdownWithPaths(md) {
+  // Collect unique paths in document order
+  const pathsFound = [];
+  const seen = new Set();
+  let m;
+  PATH_RE.lastIndex = 0;
+  while ((m = PATH_RE.exec(md)) !== null) {
+    if (!seen.has(m[1])) { seen.add(m[1]); pathsFound.push({path:m[1], route:resolvePath(m[1])}); }
+  }
+  PATH_RE.lastIndex = 0;
+
+  // Render markdown with optional inline transforms
+  let html;
+  if (mockLinkOpt === "B") {
+    // Option B: replace paths with inline links in-place
+    const escapedMd = md
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    html = renderMarkdownRaw(escapedMd, true);
+  } else {
+    html = renderMarkdownRaw(md.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"), false);
+    if (mockLinkOpt === "A" && pathsFound.length) {
+      // Option A: append chips after the main content
+      html += `<div style="margin-top:4px;padding:2px 0 2px">` +
+        pathsFound.map(({path, route})=>
+          route
+            ? `<a class="pchip" href="${esc(route)}" onclick="navigate('${esc(route)}');event.preventDefault()">${ic("file",12)} ${esc(path)}</a>`
+            : `<span class="pchip dead">${ic("file",12)} ${esc(path)}</span>`
+        ).join(" ") + `</div>`;
+    }
+  }
+
+  return {html, paths: pathsFound};
+}
+
+// pathSection: option C "Files mentioned" section; for A/B returns "".
+function pathSection(paths) {
+  if (mockLinkOpt !== "C" || !paths.length) return "";
+  const rows = paths.map(({path, route})=>{
+    const isLock = path.includes("secrets/");
+    const fileIcon = isLock ? ic("lock",14) : ic("file",14);
+    if (route && !isLock) {
+      return `<div class="pfile-row" onclick="navigate('${esc(route)}');event.preventDefault()">
+        ${fileIcon}
+        <div class="pfile-name">${esc(path)}</div>
+        ${ic("chevron-right",13)}
+      </div>`;
+    }
+    return `<div class="pfile-row dead">
+      ${fileIcon}
+      <div class="pfile-name" style="color:var(--muted)">${esc(path)}</div>
+      <span style="font-size:.7rem;color:var(--muted)">${isLock?"secret":"no route"}</span>
+    </div>`;
+  }).join("");
+  return `<div class="path-section">
+    <div class="path-section-hdr">Files mentioned</div>${rows}</div>`;
+}
+
+function renderMarkdownRaw(escapedMd, inlineLinks) {
+  // escapedMd has & < > already escaped; we work on the escaped form.
+  if (inlineLinks) {
+    // Replace backtick-quoted paths first (they won't be re-processed)
+    // Then replace bare paths in text
+    escapedMd = escapedMd.replace(
+      // Match path pattern in escaped text (no & < > in paths anyway)
+      /\b((?:agent|docs)\/[\w.\-/]+\.(?:md|py|yaml|json|toml)|wake\.md)\b/g,
+      (_, p)=>{
+        const route = resolvePath(p);
+        if (route) return `<a class="plink" href="${esc(route)}" onclick="navigate('${esc(route)}');event.preventDefault()">${p}</a>`;
+        const isLock = p.includes("secrets/");
+        return `<span class="plink dead" title="${isLock?"secret: no link":"source file: no route"}">${p}</span>`;
+      }
+    );
+  }
+  let html = escapedMd
+    .replace(/```([\s\S]*?)```/g,(_,c)=>`<pre><code>${c}</code></pre>`)
+    .replace(/`([^`\n]+)`/g,"<code>$1</code>")
+    .replace(/^### (.+)$/gm,"<h3>$1</h3>")
+    .replace(/^## (.+)$/gm,"<h2>$1</h2>")
+    .replace(/^# (.+)$/gm,"<h1>$1</h1>")
+    .replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")
+    .replace(/\*(.+?)\*/g,"<em>$1</em>")
+    .replace(/^- (.+)$/gm,"<li>$1</li>")
+    .replace(/(<li>.*<\/li>)/gs, m=>`<ul>${m}</ul>`)
+    .replace(/\n\n/g,"</p><p>")
+    .replace(/\n/g,"<br>");
+  return `<p>${html}</p>`;
 }
 
 // ───────────────────────── markdown renderer ─────────────────────────────────
