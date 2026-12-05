@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>reflect — doc routes mock</title>
+<style>
+/* ── TOKENS ── */
+:root{
+  --bg:#f3f6f9;--card:#fff;--ink:#0f2436;--muted:#5b7085;--line:#d6e0e8;
+  --accent:#1f5fb8;--ok:#1d7a4f;--warn:#a86400;--bad:#c23b3b;--chip:#e8eef5;
+  --top-h:48px;--nav-h:56px;
+}
+body.dark{
+  --bg:#0b1520;--card:#121e2b;--ink:#e2edf5;--muted:#8ea6b9;--line:#23364a;
+  --accent:#6aa8ff;--ok:#4fc28a;--warn:#f0b04a;--bad:#f07a7a;--chip:#1b2a3a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:#c9d3dc;color:var(--ink)}
+body.dark{background:#05090e}
+a{color:var(--accent);text-decoration:none}
+svg.i{vertical-align:-.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── OUTER PAGE ── */
+.outer{max-width:800px;margin:0 auto;padding:16px 16px 60px}
+.opt-bar{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.opt-bar h2{font-size:13px;color:var(--muted);font-weight:400;margin:0 auto 0 0}
+.seg-btn{background:none;border:1.5px solid var(--line);border-radius:8px;padding:7px 16px;
+  font:600 13px system-ui;color:var(--muted);cursor:pointer;min-height:38px}
+.seg-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ── PHONE FRAME ── */
+.phone-wrap{display:flex;justify-content:center}
+.phone{width:390px;min-height:600px;max-height:830px;background:var(--bg);display:flex;
+  flex-direction:column;position:relative;overflow:hidden;
+  box-shadow:0 12px 48px rgba(0,0,0,.35);border-radius:40px}
+@media(max-width:420px){
+  .outer{padding:0 0 60px}
+  .opt-bar{padding:12px 14px 0}
+  .phone-wrap{padding:0}
+  .phone{width:100%;min-height:100vh;max-height:none;border-radius:0;box-shadow:none}
+}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;gap:10px;padding:0 14px;height:var(--top-h);
+  background:var(--card);border-bottom:1px solid var(--line);flex:none;z-index:15}
+.topbar .back{display:flex;align-items:center;gap:4px;color:var(--accent);font-size:14px;
+  font-weight:600;min-height:44px;cursor:pointer}
+.topbar h1{font-size:16px;font-weight:700;margin:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#theme-btn{position:absolute;top:0;right:0;background:none;border:none;padding:8px 14px;
+  color:var(--muted);cursor:pointer;font-size:10px;font-weight:700;z-index:25}
+
+/* ── CONTENT SCROLL ── */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;background:var(--bg)}
+
+/* ── TILES ── */
+.tile{background:var(--card);border-bottom:1px solid var(--line)}
+.sep{background:var(--bg);height:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.th{padding:8px 14px;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--muted);font-weight:700;border-bottom:1px solid var(--line)}
+.row{padding:11px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+
+/* ── SCREEN LABEL (sticky separator) ── */
+.slabel{position:sticky;top:0;z-index:10;background:var(--bg);font-size:9px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:7px 14px 5px;
+  border-bottom:1px solid var(--line)}
+
+/* ── TYPOGRAPHY ── */
+.name{font-weight:600;font-size:.9rem}
+.sub{font-size:.8rem;color:var(--muted);margin-top:2px}
+
+/* ── PILLS ── */
+.pill{display:inline-block;font-size:.67rem;font-weight:700;border-radius:999px;
+  padding:2px 8px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.pill.ok{color:var(--ok);border:1.5px solid var(--ok);background:transparent}
+.pill.run{background:var(--accent);color:#fff}
+.pill.bad{background:var(--bad);color:#fff}
+.pill.warn{color:var(--warn);border:1.5px solid var(--warn);background:transparent}
+.pill.design{color:var(--accent);border:1.5px solid var(--accent);background:transparent}
+.pill.lesson{color:var(--ok);border:1.5px solid var(--ok);background:transparent}
+
+/* ── MARKDOWN BODY ── */
+.md{padding:14px;line-height:1.6;word-wrap:break-word;overflow-wrap:anywhere}
+.md p{margin:0 0 10px}
+.md h3{margin:12px 0 6px;font-size:.88rem}
+.md code{font:12px ui-monospace,Menlo,monospace;background:var(--chip);border-radius:4px;padding:1px 5px}
+.md ul{margin:0 0 10px;padding-left:18px}
+.md li{margin-bottom:3px}
+
+/* ── TAG CHIPS ── */
+.tag{font-size:.7rem;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--muted);white-space:nowrap}
+
+/* ══════════════════════════════════════════════
+   OPTION A: Type Chips inline
+   ══════════════════════════════════════════════ */
+
+/* Inline type chip */
+.p-chip{display:inline-flex;align-items:center;gap:3px;border:1.5px solid var(--accent);
+  border-radius:999px;padding:0 8px 0 5px;font-size:.74rem;font-weight:600;
+  color:var(--accent);background:rgba(31,95,184,.07);vertical-align:middle;
+  text-decoration:none;white-space:nowrap;cursor:pointer;line-height:1.6}
+.p-chip.fu{border-color:var(--warn);color:var(--warn);background:rgba(168,100,0,.07)}
+.p-chip.rpt{border-color:#0f7a8a;color:#0f7a8a;background:rgba(15,122,138,.07)}
+.p-chip.msg{border-color:#9b4fb8;color:#9b4fb8;background:rgba(155,79,184,.07)}
+.p-chip.na{border-color:var(--muted);color:var(--muted);background:transparent;cursor:default;opacity:.6}
+
+/* Files mentioned panel (Option A) */
+.files-sec{background:var(--card);border-bottom:1px solid var(--line)}
+.fi{display:flex;align-items:center;gap:9px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.fi:last-child{border-bottom:0}
+.fi:active{background:var(--chip)}
+.fi .fi-ic{flex:none}
+.fi .fi-ic.rpt{color:#0f7a8a}
+.fi .fi-ic.fu{color:var(--warn)}
+.fi .fi-ic.msg{color:#9b4fb8}
+.fi .fi-ic.na{color:var(--muted);opacity:.55}
+.fi .fi-bd{flex:1;min-width:0}
+.fi .fi-t{font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi .fi-m{font-size:.73rem;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi.na{cursor:default}
+.fi.na:active{background:none}
+.fi.na .fi-t{color:var(--muted)}
+
+/* ══════════════════════════════════════════════
+   OPTION B: Annotated hyperlinks
+   ══════════════════════════════════════════════ */
+.p-link{display:inline-flex;align-items:center;gap:3px;color:var(--accent);
+  text-decoration:underline;text-underline-offset:2px;font-size:.8rem;
+  max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.p-link.na{color:var(--muted);text-decoration:line-through;cursor:default}
+.p-link-na{font-size:.7rem;color:var(--bad);font-weight:600;white-space:nowrap;margin-left:2px}
+
+/* ══════════════════════════════════════════════
+   OPTION C: Code-span paths, Files section only
+   ══════════════════════════════════════════════ */
+.p-code{font:12px ui-monospace,Menlo,monospace;background:var(--chip);border-radius:4px;
+  padding:1px 5px;color:var(--ink);vertical-align:middle}
+
+/* Collapsible files panel (Option C) */
+.files-c{background:var(--card);border-bottom:1px solid var(--line)}
+.files-c .fc-hdr{display:flex;align-items:center;gap:7px;padding:9px 14px;cursor:pointer;
+  font-size:.82rem;font-weight:700;border-bottom:1px solid var(--line)}
+.files-c .fc-hdr .sp{flex:1}
+.files-c .fc-body{display:none}
+.files-c.open .fc-body{display:block}
+.files-c.open .chevron{transform:rotate(180deg)}
+.chevron{transition:transform .18s ease}
+
+/* ══════════════════════════════════════════════
+   DOC READER
+   ══════════════════════════════════════════════ */
+.doc-mini-topbar{display:flex;align-items:center;gap:10px;padding:0 14px;height:44px;
+  background:var(--card);border-bottom:1px solid var(--line)}
+.doc-mini-topbar .dm-back{display:flex;align-items:center;gap:4px;color:var(--accent);
+  font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.doc-mini-topbar .dm-title{font-size:15px;font-weight:700;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* Meta card (Option A: full) */
+.doc-meta{padding:12px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.doc-meta .dm-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:5px}
+.doc-meta .dm-sum{font-size:.8rem;color:var(--muted);line-height:1.5;margin-top:4px}
+.tags-row{display:flex;gap:5px;padding:9px 14px;overflow-x:auto;background:var(--card);
+  border-bottom:1px solid var(--line);flex-wrap:nowrap}
+
+/* Detail button (Option C) */
+.det-btn{display:flex;align-items:center;gap:6px;padding:11px 14px;
+  background:var(--card);border-bottom:1px solid var(--line);font-size:.82rem;
+  font-weight:600;color:var(--accent);cursor:pointer}
+.det-btn .sp{flex:1}
+
+/* Related docs */
+.rel-sec{background:var(--card);border-bottom:1px solid var(--line)}
+.rel-row{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.rel-row:last-child{border-bottom:0}
+.rel-label{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted);flex:none;min-width:76px}
+.rel-title{font-size:.82rem;color:var(--accent);flex:1;min-width:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+
+/* ══════════════════════════════════════════════
+   FOLLOWUP READER
+   ══════════════════════════════════════════════ */
+.track-strip{display:flex;align-items:center;gap:7px;padding:9px 14px;
+  background:var(--chip);border-bottom:1px solid var(--line);font-size:.82rem}
+.ts-name{font-weight:700}
+.ts-meta{color:var(--muted);flex:1;font-size:.76rem}
+.fu-acts{display:flex;border-top:1px solid var(--line)}
+.fu-act{flex:1;padding:12px 8px;text-align:center;font-size:.8rem;font-weight:600;
+  color:var(--accent);cursor:pointer;border-right:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;gap:5px}
+.fu-act:last-child{border-right:0}
+.fu-act.m{color:var(--muted)}
+.fu-act.ok{color:var(--ok)}
+
+/* ══════════════════════════════════════════════
+   OPTION VISIBILITY
+   ══════════════════════════════════════════════ */
+.ob{display:none!important}
+body.sa .ob[data-o="a"]{display:block!important}
+body.sb .ob[data-o="b"]{display:block!important}
+body.sc .ob[data-o="c"]{display:block!important}
+/* flex variants */
+body.sa .ob.flex[data-o="a"]{display:flex!important}
+body.sb .ob.flex[data-o="b"]{display:flex!important}
+body.sc .ob.flex[data-o="c"]{display:flex!important}
+
+/* ══════════════════════════════════════════════
+   NOTE BOXES
+   ══════════════════════════════════════════════ */
+.note{display:flex;align-items:flex-start;gap:7px;padding:9px 14px;font-size:.76rem;
+  color:var(--muted);background:var(--card);border-bottom:1px solid var(--line)}
+.note svg{flex:none;margin-top:.1em}
+</style>
+</head>
+<body class="sa">
+
+<!-- ── OPTION SWITCHER (above phone) ── -->
+<div class="outer">
+<div class="opt-bar">
+  <h2>Doc route links ·</h2>
+  <button class="seg-btn on" onclick="setOpt('a',this)">A &middot; Type chips</button>
+  <button class="seg-btn" onclick="setOpt('b',this)">B &middot; Link prefixes</button>
+  <button class="seg-btn" onclick="setOpt('c',this)">C &middot; Section only</button>
+</div>
+
+<div class="phone-wrap">
+<div class="phone">
+<button id="theme-btn" onclick="document.body.classList.toggle('dark');this.textContent=document.body.classList.contains('dark')?'light':'dark'">dark</button>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <span class="back">
+    <svg class="i" width="17" height="17" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    Reports
+  </span>
+  <h1>iris: billing audit shipped</h1>
+</div>
+
+<!-- SCROLLABLE CONTENT -->
+<div class="content">
+
+  <!-- ━━━━━━━━━ SCREEN 1: Report body ━━━━━━━━━ -->
+  <div class="slabel">1 &middot; Report body &mdash; path link rendering</div>
+
+  <!-- Report header (shared) -->
+  <div class="tile">
+    <div class="row">
+      <div class="name">iris: billing audit + TTS reorder shipped</div>
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px">
+        <span class="pill ok">shipped</span>
+        <span style="font-size:.74rem;color:var(--muted)">reflect-worker &middot; 2 hrs ago</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION A: Chips in body -->
+  <div class="tile md ob" data-o="a">
+    <p>Completed billing audit for <code>askiris.site</code>.
+    Architecture reviewed against
+    <a class="p-chip" href="#doc-screen"><!-- file-text --><svg class="i" width="11" height="11" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>&nbsp;Chat Architecture</a>.
+    See
+    <a class="p-chip rpt" href="#doc-screen"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>&nbsp;iris billing report</a>
+    and followup
+    <a class="p-chip fu" href="#fu-screen"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>&nbsp;stripe-webhook</a>.</p>
+    <h3>What shipped</h3>
+    <ul>
+      <li>Live Stripe billing verified on <code>askiris.site</code></li>
+      <li>TTS reorder fix deployed &mdash; response latency down ~200ms</li>
+      <li>Webhook registered &mdash;
+        <a class="p-chip msg" href="#fu-screen"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>&nbsp;originator reply</a>
+        pending</li>
+    </ul>
+    <p style="margin:0">Runtime patch
+    <span class="p-chip na"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>&nbsp;agent/runtime/hooks.py</span>
+    not viewable (source file).</p>
+  </div>
+
+  <!-- OPTION B: Annotated links in body -->
+  <div class="tile md ob" data-o="b">
+    <p>Completed billing audit for <code>askiris.site</code>.
+    Architecture reviewed against
+    <a class="p-link" href="#doc-screen"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>design.iris-chat-architecture~96f4fa</a>.
+    See
+    <a class="p-link" href="#doc-screen"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>2026-12-03T05-07Z-wake-iris-billing</a>
+    and followup
+    <a class="p-link" href="#fu-screen"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>2026-12-04T22-15Z-stripe-webhook</a>.</p>
+    <h3>What shipped</h3>
+    <ul>
+      <li>Live Stripe billing verified on <code>askiris.site</code></li>
+      <li>TTS reorder fix deployed &mdash; response latency down ~200ms</li>
+      <li>Webhook registered &mdash;
+        <a class="p-link" href="#fu-screen"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>tracks/originator/inbox/2026-12-04T05&hellip;</a>
+        pending</li>
+    </ul>
+    <p style="margin:0">Runtime patch
+    <span class="p-link na"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>agent/runtime/hooks.py</span><span class="p-link-na">not viewable</span>.</p>
+  </div>
+
+  <!-- OPTION C: Code spans in body, clean prose -->
+  <div class="tile md ob" data-o="c">
+    <p>Completed billing audit for <code>askiris.site</code>.
+    Architecture reviewed against
+    <code class="p-code">design.iris-chat-architecture~96f4fae2</code>.
+    See <code class="p-code">2026-12-03T05-07Z-wake-iris-billing</code>
+    and followup <code class="p-code">2026-12-04T22-15Z-stripe-webhook</code>
+    (all in Files below).</p>
+    <h3>What shipped</h3>
+    <ul>
+      <li>Live Stripe billing verified on <code>askiris.site</code></li>
+      <li>TTS reorder fix deployed &mdash; response latency down ~200ms</li>
+      <li>Webhook registered &mdash; originator reply pending</li>
+    </ul>
+    <p style="margin:0">Runtime patch <code class="p-code">agent/runtime/hooks.py</code> is a source file (see Files for resolvable docs).</p>
+  </div>
+
+  <!-- OPTION A: Files mentioned section -->
+  <div class="files-sec ob" data-o="a">
+    <div class="th">Files mentioned <span style="font-weight:400;text-transform:none;letter-spacing:0;margin-left:4px">4 &middot; 1 unavailable</span></div>
+    <div class="fi">
+      <span class="fi-ic"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+      <div class="fi-bd">
+        <div class="fi-t">Chat Architecture</div>
+        <div class="fi-m">design &middot; design.iris-chat-architecture~96f4fae2</div>
+      </div>
+      <svg class="i" style="color:var(--muted)" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="fi">
+      <span class="fi-ic rpt"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+      <div class="fi-bd">
+        <div class="fi-t">iris live billing report</div>
+        <div class="fi-m">report &middot; 2026-12-03T05-07Z</div>
+      </div>
+      <svg class="i" style="color:var(--muted)" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="fi">
+      <span class="fi-ic fu"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+      <div class="fi-bd">
+        <div class="fi-t">stripe-webhook followup</div>
+        <div class="fi-m">followup &middot; reflect-worker &middot; open</div>
+      </div>
+      <svg class="i" style="color:var(--muted)" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="fi">
+      <span class="fi-ic msg"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg></span>
+      <div class="fi-bd">
+        <div class="fi-t">originator reply</div>
+        <div class="fi-m">inbox &middot; originator &middot; 2026-12-04T05:12Z</div>
+      </div>
+      <svg class="i" style="color:var(--muted)" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="fi na">
+      <span class="fi-ic na"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></span>
+      <div class="fi-bd">
+        <div class="fi-t">agent/runtime/hooks.py</div>
+        <div class="fi-m" style="color:var(--bad)">source file &mdash; not viewable</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION C: Collapsible files section -->
+  <div class="files-c ob" data-o="c">
+    <div class="fc-hdr" onclick="this.closest('.files-c').classList.toggle('open')">
+      <svg class="i" width="13" height="13" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      Files
+      <span class="pill" style="margin-left:3px">4</span>
+      <span class="pill bad" style="margin-left:3px">1 unavail</span>
+      <span class="sp"></span>
+      <svg class="i chevron" width="13" height="13" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="fc-body">
+      <div class="fi">
+        <span class="fi-ic"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+        <div class="fi-bd"><div class="fi-t">Chat Architecture</div><div class="fi-m">design</div></div>
+        <svg class="i" style="color:var(--muted)" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="fi">
+        <span class="fi-ic rpt"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+        <div class="fi-bd"><div class="fi-t">iris live billing report</div><div class="fi-m">report</div></div>
+        <svg class="i" style="color:var(--muted)" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="fi">
+        <span class="fi-ic fu"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+        <div class="fi-bd"><div class="fi-t">stripe-webhook followup</div><div class="fi-m">followup &middot; open</div></div>
+        <svg class="i" style="color:var(--muted)" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="fi">
+        <span class="fi-ic msg"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg></span>
+        <div class="fi-bd"><div class="fi-t">originator reply</div><div class="fi-m">inbox</div></div>
+        <svg class="i" style="color:var(--muted)" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="fi na">
+        <span class="fi-ic na"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></span>
+        <div class="fi-bd">
+          <div class="fi-t">agent/runtime/hooks.py</div>
+          <div class="fi-m" style="color:var(--bad)">source file &mdash; not viewable</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ━━━━━━━━━ SCREEN 2: Doc Reader ━━━━━━━━━ -->
+  <div class="sep"></div>
+  <div class="slabel" id="doc-screen">2 &middot; /doc/design.iris-chat-architecture~96f4fae2</div>
+
+  <!-- Doc mini topbar (shared) -->
+  <div class="tile">
+    <div class="doc-mini-topbar">
+      <span class="dm-back">
+        <svg class="i" width="16" height="16" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        Report
+      </span>
+      <span class="dm-title">Chat Architecture</span>
+    </div>
+  </div>
+
+  <!-- OPTION A: Full metadata card -->
+  <div class="doc-meta ob" data-o="a">
+    <div class="dm-row">
+      <span class="pill design">design</span>
+      <span class="pill ok">active</span>
+      <span style="font-size:.7rem;color:var(--muted)">updated 2026-12-04</span>
+    </div>
+    <div class="dm-sum">Iris chat and turn system architecture. Covers realtime TTS pipeline, session continuity, and the conversation model. Also: iris, chat, TTS, turn model.</div>
+  </div>
+  <div class="tags-row ob" data-o="a">
+    <span class="tag">scope:iris</span>
+    <span class="tag">topic:chat</span>
+    <span class="tag">topic:architecture</span>
+    <span class="tag">topic:tts</span>
+    <span class="tag">iris</span>
+  </div>
+
+  <!-- OPTION B: Compact inline tag row only -->
+  <div class="ob flex" data-o="b" style="align-items:center;gap:5px;flex-wrap:wrap;padding:9px 14px;background:var(--card);border-bottom:1px solid var(--line)">
+    <span class="pill design">design</span>
+    <span class="pill ok">active</span>
+    <span class="tag">iris</span>
+    <span class="tag">chat</span>
+    <span class="tag">architecture</span>
+  </div>
+
+  <!-- OPTION C: Details expand button -->
+  <div class="det-btn ob" data-o="c" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='block'?'none':'block'">
+    <svg class="i" width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+    Metadata &amp; relations
+    <span class="sp"></span>
+    <svg class="i" style="color:var(--muted)" width="13" height="13" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="ob" data-o="c" style="display:none;background:var(--card);border-bottom:1px solid var(--line)">
+    <div class="doc-meta" style="border-bottom:0">
+      <div class="dm-row">
+        <span class="pill design">design</span>
+        <span class="pill ok">active</span>
+        <span style="font-size:.7rem;color:var(--muted)">updated 2026-12-04</span>
+      </div>
+      <div class="dm-sum">Iris chat and turn system architecture. TTS pipeline, session continuity, turn model.</div>
+    </div>
+    <div class="tags-row" style="border-top:1px solid var(--line)">
+      <span class="tag">scope:iris</span><span class="tag">topic:chat</span><span class="tag">topic:architecture</span>
+    </div>
+  </div>
+
+  <!-- Doc body (shared) -->
+  <div class="tile md">
+    <h3>Overview</h3>
+    <p>The Iris chat system processes turns in a realtime TTS pipeline. Each user message is routed through intent classification before dispatch to the conversation model.</p>
+    <p>Session continuity is maintained via a <code>session_id</code> token stored in the client. Turn history is bounded at 32 messages.</p>
+    <h3>Turn model</h3>
+    <p>A turn consists of: user audio input &rarr; transcript &rarr; LLM inference &rarr; TTS output. Each stage is independently cancellable.</p>
+  </div>
+
+  <!-- Related docs (shared) -->
+  <div class="rel-sec">
+    <div class="th">Related</div>
+    <div class="rel-row">
+      <span class="rel-label">implements</span>
+      <span class="rel-title">spec.iris-turn-model~a4c2f8b1</span>
+      <svg class="i" style="color:var(--muted)" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="rel-row">
+      <span class="rel-label">depends on</span>
+      <span class="rel-title">spec.iris-tts-pipeline~3b7e9d20</span>
+      <svg class="i" style="color:var(--muted)" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="rel-row">
+      <span class="rel-label">supersedes</span>
+      <span class="rel-title">design.iris-chat-v1~fde8c531</span>
+      <svg class="i" style="color:var(--muted)" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+  </div>
+
+
+  <!-- ━━━━━━━━━ SCREEN 3: Followup reader ━━━━━━━━━ -->
+  <div class="sep"></div>
+  <div class="slabel" id="fu-screen">3 &middot; /f/reflect-worker/2026-12-04T22-15-00Z-stripe-webhook</div>
+
+  <!-- Followup topbar + track strip -->
+  <div class="tile">
+    <div class="doc-mini-topbar">
+      <span class="dm-back">
+        <svg class="i" width="16" height="16" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        Report
+      </span>
+      <span class="dm-title">Followup</span>
+    </div>
+    <div class="track-strip">
+      <svg class="i" width="13" height="13" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <span class="ts-name">reflect-worker</span>
+      <span class="ts-meta">idle &middot; last active 1 hr ago</span>
+      <span class="pill">idle</span>
+    </div>
+  </div>
+
+  <!-- Followup header -->
+  <div class="tile">
+    <div class="row">
+      <div class="name">Stripe webhook verification</div>
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px">
+        <span class="pill warn">open</span>
+        <span style="font-size:.74rem;color:var(--muted)">filed 4 hrs ago &middot; from inbox message</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Followup body -->
+  <div class="tile md">
+    <p>Verify that the Stripe webhook event <code>invoice.payment_succeeded</code> is correctly processed after the live billing deploy.</p>
+    <h3>Remaining</h3>
+    <ul>
+      <li>Originator test purchase ($5 credit pack)</li>
+      <li>Confirm <code>webhook_received</code> log entry</li>
+      <li>Verify credit balance credited to account</li>
+    </ul>
+  </div>
+
+  <!-- Followup actions -->
+  <div class="tile">
+    <div class="fu-acts">
+      <div class="fu-act ok">
+        <svg class="i" width="13" height="13" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        Complete
+      </div>
+      <div class="fu-act m">
+        <svg class="i" width="13" height="13" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Block
+      </div>
+      <div class="fu-act m">
+        <svg class="i" width="13" height="13" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>
+        Source msg
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ━━━━━━━━━ SCREEN 4: Unresolvable path ━━━━━━━━━ -->
+  <div class="sep"></div>
+  <div class="slabel">4 &middot; Unresolvable / disallowed paths</div>
+
+  <!-- OPTION A: Unavail chip, with note -->
+  <div class="tile md ob" data-o="a">
+    <p style="margin:0 0 8px">The deploy script
+    <span class="p-chip na"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>&nbsp;bin/deploy.sh</span>
+    and secrets
+    <span class="p-chip na"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>&nbsp;agent/secrets/pypi.token</span>
+    are not viewable here.</p>
+  </div>
+  <div class="note ob" data-o="a">
+    <svg class="i" width="13" height="13" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>Chip keeps its shape but switches to muted border and color, and a ban icon replaces the type icon. Not tappable. Source files, secrets, and paths outside the allowlist all get this treatment.</span>
+  </div>
+
+  <!-- OPTION B: Strikethrough + inline label -->
+  <div class="tile md ob" data-o="b">
+    <p style="margin:0 0 8px">The deploy script
+    <span class="p-link na"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>bin/deploy.sh</span><span class="p-link-na">not viewable</span>
+    and secrets
+    <span class="p-link na"><svg class="i" width="11" height="11" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>agent/secrets/pypi.token</span><span class="p-link-na">not viewable</span>
+    are not viewable.</p>
+  </div>
+  <div class="note ob" data-o="b">
+    <svg class="i" width="13" height="13" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>Strikethrough on the path text + muted red inline label. Not a link. The path itself is still visible for reference; only the resolution fails.</span>
+  </div>
+
+  <!-- OPTION C: Clean body, error in Files section -->
+  <div class="tile md ob" data-o="c">
+    <p style="margin:0 0 8px">In Option C, the report body shows
+    <code class="p-code">bin/deploy.sh</code>
+    and <code class="p-code">agent/secrets/pypi.token</code>
+    as plain code spans &mdash; no broken-link feel. The Files section below carries the error state.</p>
+  </div>
+  <div class="files-sec ob" data-o="c">
+    <div class="th">Files mentioned (unavailable items)</div>
+    <div class="fi na">
+      <span class="fi-ic na"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></span>
+      <div class="fi-bd">
+        <div class="fi-t">bin/deploy.sh</div>
+        <div class="fi-m" style="color:var(--bad)">source file &mdash; not viewable</div>
+      </div>
+    </div>
+    <div class="fi na">
+      <span class="fi-ic na"><svg class="i" width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></span>
+      <div class="fi-bd">
+        <div class="fi-t">agent/secrets/pypi.token</div>
+        <div class="fi-m" style="color:var(--bad)">outside allowlist &mdash; not viewable</div>
+      </div>
+    </div>
+  </div>
+  <div class="note ob" data-o="c">
+    <svg class="i" width="13" height="13" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>Body stays clean and readable. All navigation &mdash; resolvable and not &mdash; is in the Files section. No broken-link visual noise in the prose.</span>
+  </div>
+
+  <div style="height:40px"></div>
+
+</div><!-- .content -->
+</div><!-- .phone -->
+</div><!-- .phone-wrap -->
+</div><!-- .outer -->
+
+<script>
+function setOpt(opt, btn) {
+  document.querySelectorAll('.seg-btn').forEach(function(b){b.classList.remove('on')});
+  btn.classList.add('on');
+  var body = document.body;
+  body.classList.remove('sa','sb','sc');
+  body.classList.add('s'+opt.toLowerCase());
+}
+</script>
+</body>
+</html>
